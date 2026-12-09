@@ -7,12 +7,11 @@ export function notFound(req, res) {
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
   const status = err.status || 500
+  const body = {
+    code: err.code || 'SERVER_ERROR',
+    message: status === 500 ? 'Ein unerwarteter Fehler ist aufgetreten.' : err.message,
+  }
+  if (err.fields) body.fields = err.fields
   if (status === 500) console.error(err)
-  res.status(status).json({
-    error: {
-      code: err.code || 'SERVER_ERROR',
-      message: status === 500 ? 'Ein unerwarteter Fehler ist aufgetreten.' : err.message,
-      ...(err.fields && { fields: err.fields }),
-    },
-  })
+  res.status(status).json({ error: body })
 }
