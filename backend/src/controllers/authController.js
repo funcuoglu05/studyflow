@@ -1,9 +1,10 @@
 import { registerUser, authenticate } from '../services/authService.js'
-import { signToken, cookieOptions } from '../utils/token.js'
+import { cookieOptions } from '../utils/token.js'
+import { setSessionCookie } from '../utils/session.js'
 import { AUTH_COOKIE } from '../constants.js'
 
 function startSession(res, status, user) {
-  res.cookie(AUTH_COOKIE, signToken(user.id), cookieOptions())
+  setSessionCookie(res, user)
   res.status(status).json({ user })
 }
 

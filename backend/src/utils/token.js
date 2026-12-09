@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken'
 import { TOKEN_TTL_SECONDS } from '../constants.js'
+import { baseCookieOptions } from './cookies.js'
 
 function getSecret() {
   const secret = process.env.JWT_SECRET
@@ -16,11 +17,5 @@ export function verifyToken(token) {
 }
 
 export function cookieOptions() {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: TOKEN_TTL_SECONDS * 1000,
-  }
+  return { ...baseCookieOptions(), maxAge: TOKEN_TTL_SECONDS * 1000 }
 }

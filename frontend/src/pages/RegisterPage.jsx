@@ -4,6 +4,7 @@ import AuthLayout from '../components/auth/AuthLayout'
 import ProgressBarsIcon from '../components/auth/ProgressBarsIcon'
 import Divider from '../components/auth/Divider'
 import RegisterForm from '../components/auth/RegisterForm'
+import OAuthErrorAlert from '../components/auth/OAuthErrorAlert'
 import SocialButtons from '../components/auth/SocialButtons'
 import { PATHS } from '../routes/paths'
 
@@ -21,6 +22,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout brandSubtitle={BRAND_SUBTITLE} features={FEATURES} featureVariant="circle">
       <AuthCard title="Konto erstellen" subtitle="Nur wenige Schritte bis zu deinem StudyFlow-Konto." footer={FOOTER}>
+        <OAuthErrorAlert />
         <RegisterForm />
         <div className="mt-5 space-y-4">
           <Divider label="oder registrieren mit" />

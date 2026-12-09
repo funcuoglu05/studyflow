@@ -6,8 +6,12 @@ function isFilled(value) {
   return typeof value === 'string' && value.trim().length > 0
 }
 
+export function isValidEmail(email) {
+  return isFilled(email) && EMAIL_PATTERN.test(email.trim())
+}
+
 function checkEmail(email, fields) {
-  if (!isFilled(email) || !EMAIL_PATTERN.test(email.trim())) {
+  if (!isValidEmail(email)) {
     fields.email = 'Bitte gib eine gültige E-Mail-Adresse ein.'
   }
 }

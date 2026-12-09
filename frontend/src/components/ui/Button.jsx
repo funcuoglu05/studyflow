@@ -8,6 +8,8 @@ const VARIANT_CLASSES = {
     'h-12 border border-border-soft bg-white font-bold text-ink hover:bg-icon-bg/40 disabled:opacity-70 disabled:hover:bg-white',
 }
 
-export default function Button({ variant = 'primary', type = 'button', className = '', ...props }) {
-  return <button type={type} className={`${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${className}`} {...props} />
+export default function Button({ variant = 'primary', type = 'button', className = '', href, ...props }) {
+  const classes = `${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${className}`
+  if (href) return <a href={href} className={classes} {...props} />
+  return <button type={type} className={classes} {...props} />
 }

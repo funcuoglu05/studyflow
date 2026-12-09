@@ -1,4 +1,4 @@
-const BASE_URL = '/api'
+export const BASE_URL = '/api'
 const NETWORK_ERROR_MESSAGE = 'Der Server ist nicht erreichbar. Bitte versuche es später erneut.'
 const UNKNOWN_ERROR_MESSAGE = 'Ein unerwarteter Fehler ist aufgetreten.'
 
