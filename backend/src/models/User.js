@@ -16,9 +16,21 @@ const userSchema = new mongoose.Schema(
     googleId: { type: String, unique: true, sparse: true },
     // Format "<tid>:<oid>", da die oid nur innerhalb eines Tenants eindeutig ist
     microsoftId: { type: String, unique: true, sparse: true },
+    // Sitzungen, die vor diesem Zeitpunkt begonnen haben, sind ungültig.
+    passwordChangedAt: Date,
+    // Nur der SHA-256-Hash des Reset-Tokens wird gespeichert; ein neues Token ersetzt das alte.
+    passwordResetTokenHash: { type: String, index: { unique: true, sparse: true } },
+    passwordResetExpiresAt: Date,
   },
   { timestamps: true }
 )
+
+/** @param {number} issuedAtSeconds iat-Claim des JWT (Sekunden) */
+userSchema.methods.changedPasswordAfter = function (issuedAtSeconds) {
+  if (!this.passwordChangedAt) return false
+  // iat hat nur Sekundengenauigkeit; eine Anmeldung in derselben Sekunde bleibt gültig.
+  return issuedAtSeconds < Math.floor(this.passwordChangedAt.getTime() / 1000)
+}
 
 userSchema.set('toJSON', {
   transform: (doc, ret) => {
@@ -28,6 +40,9 @@ userSchema.set('toJSON', {
     delete ret.passwordHash
     delete ret.googleId
     delete ret.microsoftId
+    delete ret.passwordChangedAt
+    delete ret.passwordResetTokenHash
+    delete ret.passwordResetExpiresAt
     return ret
   },
 })

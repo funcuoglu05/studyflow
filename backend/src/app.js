@@ -8,6 +8,11 @@ import { notFound, errorHandler } from './middleware/errorHandler.js'
 
 const app = express()
 
+// Hinter einem Proxy (Render, Vercel) liefert req.ip erst damit die echte Client-IP,
+// die z. B. das Rate-Limiting braucht. Wert = Anzahl der vorgeschalteten Proxys.
+const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? '', 10)
+if (trustProxyHops > 0) app.set('trust proxy', trustProxyHops)
+
 app.use(cors({ origin: getClientOrigin(), credentials: true }))
 app.use(express.json())
 app.use(cookieParser())

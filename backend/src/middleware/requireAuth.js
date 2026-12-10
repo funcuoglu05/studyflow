@@ -18,7 +18,7 @@ export async function requireAuth(req, res, next) {
   }
 
   const user = await User.findById(payload.sub)
-  if (!user) return next(unauthorized())
+  if (!user || user.changedPasswordAfter(payload.iat)) return next(unauthorized())
 
   req.user = user
   next()

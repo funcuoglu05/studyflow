@@ -38,11 +38,25 @@ export function validateLogin({ email, password }) {
   })
 }
 
+function validatePasswordPair({ password, passwordConfirm }) {
+  return {
+    password: validateNewPassword(password),
+    passwordConfirm: password === passwordConfirm ? null : MESSAGES.passwordMismatch,
+  }
+}
+
 export function validateRegister({ name, email, password, passwordConfirm }) {
   return collectErrors({
     name: validateName(name),
     email: validateEmail(email),
-    password: validateNewPassword(password),
-    passwordConfirm: password === passwordConfirm ? null : MESSAGES.passwordMismatch,
+    ...validatePasswordPair({ password, passwordConfirm }),
   })
+}
+
+export function validateForgotPassword({ email }) {
+  return collectErrors({ email: validateEmail(email) })
+}
+
+export function validateResetPassword({ password, passwordConfirm }) {
+  return collectErrors(validatePasswordPair({ password, passwordConfirm }))
 }

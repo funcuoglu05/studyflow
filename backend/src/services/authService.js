@@ -9,13 +9,15 @@ const DUPLICATE_KEY = 11000
 const emailTaken = () =>
   httpError(409, ERROR_CODES.EMAIL_TAKEN, 'Diese E-Mail-Adresse ist bereits registriert.')
 
+export const hashPassword = (password) => bcrypt.hash(password, SALT_ROUNDS)
+
 export const normalizeEmail = (email) => email.trim().toLowerCase()
 
 export async function registerUser({ name, email, password }) {
   const normalizedEmail = normalizeEmail(email)
   if (await User.exists({ email: normalizedEmail })) throw emailTaken()
 
-  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS)
+  const passwordHash = await hashPassword(password)
   try {
     return await User.create({ name: name.trim(), email: normalizedEmail, passwordHash })
   } catch (err) {

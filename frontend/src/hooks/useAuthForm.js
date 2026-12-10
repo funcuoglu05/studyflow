@@ -18,8 +18,9 @@ function toFormErrors(error) {
 /**
  * Gemeinsame Formularlogik für Login und Registrierung:
  * Werte, Clientprüfung, Ladezustand und Abbildung der API-Fehler.
+ * Ohne onSuccess geht es nach dem Absenden zur Startseite.
  */
-export function useAuthForm({ initialValues, validate, submit }) {
+export function useAuthForm({ initialValues, validate, submit, onSuccess }) {
   const navigate = useNavigate()
   const [values, setValues] = useState(initialValues)
   const [fieldErrors, setFieldErrors] = useState({})
@@ -48,7 +49,8 @@ export function useAuthForm({ initialValues, validate, submit }) {
     setSubmitting(true)
     try {
       await submit(values)
-      navigate(PATHS.HOME, { replace: true })
+      if (onSuccess) await onSuccess(values)
+      else navigate(PATHS.HOME, { replace: true })
     } catch (error) {
       const mapped = toFormErrors(error)
       setFieldErrors(mapped.fieldErrors)

@@ -2,6 +2,8 @@ import { BASE_URL, request } from './client'
 
 const AUTH_PATH = '/auth'
 
+export const INVALID_RESET_TOKEN = 'INVALID_RESET_TOKEN'
+
 // Volle Seitennavigation: Der Server leitet zum Anbieter und nach der Anmeldung zurück.
 export const OAUTH_URLS = Object.freeze({
   google: `${BASE_URL}${AUTH_PATH}/google`,
@@ -31,4 +33,12 @@ export function logout() {
 export async function getMe() {
   const data = await request(`${AUTH_PATH}/me`)
   return data.user
+}
+
+export function requestPasswordReset(email) {
+  return request(`${AUTH_PATH}/forgot-password`, { method: 'POST', body: { email } })
+}
+
+export function resetPassword({ token, password }) {
+  return request(`${AUTH_PATH}/reset-password`, { method: 'POST', body: { token, password } })
 }

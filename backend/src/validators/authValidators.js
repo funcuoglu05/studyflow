@@ -16,6 +16,12 @@ function checkEmail(email, fields) {
   }
 }
 
+function checkNewPassword(password, fields) {
+  if (typeof password !== 'string' || password.length < PASSWORD_MIN_LENGTH) {
+    fields.password = `Das Passwort muss mindestens ${PASSWORD_MIN_LENGTH} Zeichen lang sein.`
+  }
+}
+
 export function validateRegister({ name, email, password } = {}) {
   const fields = {}
   if (!isFilled(name)) fields.name = 'Bitte gib deinen Namen ein.'
@@ -23,9 +29,7 @@ export function validateRegister({ name, email, password } = {}) {
     fields.name = `Der Name darf höchstens ${NAME_MAX_LENGTH} Zeichen lang sein.`
   }
   checkEmail(email, fields)
-  if (typeof password !== 'string' || password.length < PASSWORD_MIN_LENGTH) {
-    fields.password = `Das Passwort muss mindestens ${PASSWORD_MIN_LENGTH} Zeichen lang sein.`
-  }
+  checkNewPassword(password, fields)
   return fields
 }
 
@@ -33,5 +37,17 @@ export function validateLogin({ email, password } = {}) {
   const fields = {}
   checkEmail(email, fields)
   if (!isFilled(password)) fields.password = 'Bitte gib dein Passwort ein.'
+  return fields
+}
+export function validateForgotPassword({ email } = {}) {
+  const fields = {}
+  checkEmail(email, fields)
+  return fields
+}
+
+export function validateResetPassword({ token, password } = {}) {
+  const fields = {}
+  if (!isFilled(token)) fields.token = 'Der Link zum Zurücksetzen ist unvollständig.'
+  checkNewPassword(password, fields)
   return fields
 }

@@ -1,5 +1,7 @@
 import { Mail } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useLoginForm } from '../../hooks/useLoginForm'
+import { PATHS } from '../../routes/paths'
 import Button from '../ui/Button'
 import FormAlert from '../ui/FormAlert'
 import PasswordInput from '../ui/PasswordInput'
@@ -29,14 +31,12 @@ export default function LoginForm() {
         error={fieldErrors.password}
       />
       <div className="text-right">
-        <button
-          type="button"
-          disabled
-          title="Folgt in Kürze"
-          className="text-link disabled:cursor-not-allowed disabled:opacity-70"
+        <Link
+          to={PATHS.FORGOT_PASSWORD}
+          className="rounded text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link/40"
         >
           Passwort vergessen?
-        </button>
+        </Link>
       </div>
       <FormAlert message={formError} />
       <Button type="submit" disabled={submitting}>
