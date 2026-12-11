@@ -14,6 +14,15 @@ export const FORGOT_PASSWORD_RATE_LIMIT = Object.freeze({
   limit: 5,
 })
 
+export const MODULE_LIMITS = Object.freeze({
+  nameMaxLength: 80,
+  codeMaxLength: 20,
+  lecturerMaxLength: 80,
+  creditsMin: 0,
+  creditsMax: 30,
+  creditsStep: 0.5,
+})
+
 export const ERROR_CODES = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   EMAIL_TAKEN: 'EMAIL_TAKEN',
@@ -21,4 +30,5 @@ export const ERROR_CODES = {
   UNAUTHORIZED: 'UNAUTHORIZED',
   INVALID_RESET_TOKEN: 'INVALID_RESET_TOKEN',
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
+  NOT_FOUND: 'NOT_FOUND',
 }

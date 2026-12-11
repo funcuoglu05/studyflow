@@ -1,16 +1,22 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import AppLayout from './components/layout/AppLayout'
 import CheckInboxPage from './pages/CheckInboxPage'
+import ComingSoonPage from './pages/ComingSoonPage'
 import DashboardPage from './pages/DashboardPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
+import ModulesPage from './pages/ModulesPage'
 import RegisterPage from './pages/RegisterPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ResetSuccessPage from './pages/ResetSuccessPage'
 import GuestRoute from './routes/GuestRoute'
 import ProtectedRoute from './routes/ProtectedRoute'
+import { NAV_ITEMS } from './routes/navigation'
 import { PATHS } from './routes/paths'
 import { AuthProvider } from './store/AuthContext'
+
+const COMING_SOON_ITEMS = NAV_ITEMS.filter((item) => item.comingSoon)
 
 function App() {
   return (
@@ -18,7 +24,13 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route element={<ProtectedRoute />}>
-            <Route path={PATHS.DASHBOARD} element={<DashboardPage />} />
+            <Route element={<AppLayout />}>
+              <Route path={PATHS.DASHBOARD} element={<DashboardPage />} />
+              <Route path={PATHS.MODULES} element={<ModulesPage />} />
+              {COMING_SOON_ITEMS.map(({ label, to }) => (
+                <Route key={to} path={to} element={<ComingSoonPage title={label} />} />
+              ))}
+            </Route>
           </Route>
           {/* Angemeldete Personen leitet GuestRoute zum Dashboard weiter. */}
           <Route element={<GuestRoute />}>

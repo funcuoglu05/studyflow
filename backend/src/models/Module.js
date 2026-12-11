@@ -1,0 +1,35 @@
+import mongoose from 'mongoose'
+import { MODULE_LIMITS } from '../constants.js'
+import { isValidCredits } from '../validators/moduleValidators.js'
+
+const moduleSchema = new mongoose.Schema(
+  {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 1,
+      maxlength: MODULE_LIMITS.nameMaxLength,
+    },
+    code: { type: String, trim: true, maxlength: MODULE_LIMITS.codeMaxLength },
+    credits: {
+      type: Number,
+      validate: { validator: isValidCredits, message: 'Ungültige Leistungspunkte' },
+    },
+    lecturer: { type: String, trim: true, maxlength: MODULE_LIMITS.lecturerMaxLength },
+  },
+  { timestamps: true }
+)
+
+moduleSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    ret.id = ret._id.toString()
+    ret.userId = ret.userId.toString()
+    delete ret._id
+    delete ret.__v
+    return ret
+  },
+})
+
+export const Module = mongoose.model('Module', moduleSchema)

@@ -1,15 +1,21 @@
+import { Link } from 'react-router-dom'
+import PageHeader from '../components/layout/PageHeader'
 import { useAuth } from '../hooks/useAuth'
-import Button from '../components/ui/Button'
+import { PATHS } from '../routes/paths'
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-linear-to-br from-bg-from to-bg-to px-4 font-sans">
-      <h1 className="text-center text-4xl font-extrabold text-ink">Willkommen, {user.name}</h1>
-      <div className="w-full max-w-xs">
-        <Button onClick={logout}>Abmelden</Button>
-      </div>
-    </main>
+    <>
+      <PageHeader title={`Willkommen, ${user.name}`} />
+      <p className="mt-3 text-lg text-ink-muted">
+        Deine Übersicht entsteht gerade. Deine Module findest du unter{' '}
+        <Link to={PATHS.MODULES} className="rounded font-bold text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link/40">
+          Module
+        </Link>
+        .
+      </p>
+    </>
   )
 }

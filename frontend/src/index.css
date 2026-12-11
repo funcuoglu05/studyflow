@@ -19,7 +19,7 @@
   --color-feature-bar-fill: #8b5cf6;
   --color-error: #d92d20;
 
-  /* Navigation, Startseite */
+  /* App-Bereich (Navigation, Module) und Startseite */
   --color-accent: #5b2bb5;
   --color-ink-muted: #6b6480;
   --color-ink-deep: #110d1f;
@@ -28,6 +28,10 @@
   --color-tone-purple-bg: #ece6fb;
   --color-tone-teal: #138d93;
   --color-tone-teal-bg: #d9f2f2;
+  --color-badge-open: #b4304f;
+  --color-badge-open-bg: #f9e2e7;
+  --color-badge-idle: #5d576b;
+  --color-badge-idle-bg: #ebe8f0;
 
   --color-bg-from: #f3eeff;
   --color-bg-to: #e6f0ff;
