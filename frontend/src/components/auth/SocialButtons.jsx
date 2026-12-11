@@ -11,7 +11,7 @@ export default function SocialButtons({ googleLabel, microsoftLabel }) {
   return (
     <div className="space-y-3">
       {providers.map(({ label, Icon, href }) => (
-        <Button key={href} variant="secondary" href={href}>
+        <Button key={href} variant="secondary" size="md" href={href}>
           <Icon />
           {label}
         </Button>

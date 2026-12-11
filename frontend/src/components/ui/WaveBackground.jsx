@@ -1,4 +1,4 @@
-export default function AuthBackground() {
+export default function WaveBackground() {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-linear-to-br from-bg-from to-bg-to">
       <svg className="absolute inset-0 size-full" viewBox="0 0 1440 810" preserveAspectRatio="none">

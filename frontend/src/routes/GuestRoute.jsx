@@ -6,5 +6,5 @@ import { PATHS } from './paths'
 export default function GuestRoute() {
   const { user, loading } = useAuth()
   if (loading) return <LoadingScreen />
-  return user ? <Navigate to={PATHS.HOME} replace /> : <Outlet />
+  return user ? <Navigate to={PATHS.DASHBOARD} replace /> : <Outlet />
 }

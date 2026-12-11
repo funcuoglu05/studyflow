@@ -1,5 +1,6 @@
 export const PATHS = Object.freeze({
   HOME: '/',
+  DASHBOARD: '/dashboard',
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',

@@ -19,6 +19,16 @@
   --color-feature-bar-fill: #8b5cf6;
   --color-error: #d92d20;
 
+  /* Navigation, Startseite */
+  --color-accent: #5b2bb5;
+  --color-ink-muted: #6b6480;
+  --color-ink-deep: #110d1f;
+  --color-logo-study: #22397a;
+  --color-logo-flow: #1aa9cf;
+  --color-tone-purple-bg: #ece6fb;
+  --color-tone-teal: #138d93;
+  --color-tone-teal-bg: #d9f2f2;
+
   --color-bg-from: #f3eeff;
   --color-bg-to: #e6f0ff;
   --color-wave-purple: #c9b2f5;
@@ -26,6 +36,8 @@
 
   --shadow-card: 0 24px 60px -20px rgb(142 68 198 / 0.35);
   --radius-card: 2rem;
+  --shadow-panel: 0 12px 32px -14px rgb(91 43 181 / 0.3);
+  --radius-panel: 1.25rem;
   --text-title: 2.5rem;
   --text-title--line-height: 1.15;
   --text-button: 1.375rem;

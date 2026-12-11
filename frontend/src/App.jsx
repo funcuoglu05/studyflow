@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import CheckInboxPage from './pages/CheckInboxPage'
 import DashboardPage from './pages/DashboardPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
@@ -17,9 +18,11 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route element={<ProtectedRoute />}>
-            <Route path={PATHS.HOME} element={<DashboardPage />} />
+            <Route path={PATHS.DASHBOARD} element={<DashboardPage />} />
           </Route>
+          {/* Angemeldete Personen leitet GuestRoute zum Dashboard weiter. */}
           <Route element={<GuestRoute />}>
+            <Route path={PATHS.HOME} element={<LandingPage />} />
             <Route path={PATHS.LOGIN} element={<LoginPage />} />
             <Route path={PATHS.REGISTER} element={<RegisterPage />} />
             <Route path={PATHS.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
