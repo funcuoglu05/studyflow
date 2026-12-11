@@ -1,8 +1,18 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import LandingPage from './pages/LandingPage'
+import PlaceholderPage from './pages/PlaceholderPage'
+import { PATHS } from './routes/paths'
+
 function App() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50">
-      <h1 className="text-3xl font-bold text-gray-900">StudyFlow</h1>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path={PATHS.HOME} element={<LandingPage />} />
+        <Route path={PATHS.LOGIN} element={<PlaceholderPage title="Anmelden" />} />
+        <Route path={PATHS.REGISTER} element={<PlaceholderPage title="Registrieren" />} />
+        <Route path="*" element={<Navigate to={PATHS.HOME} replace />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
