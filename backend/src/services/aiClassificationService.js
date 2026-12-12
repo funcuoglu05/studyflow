@@ -3,6 +3,7 @@ import iconCandidates from '../data/iconCandidates.json' with { type: 'json' }
 import taxonomy from '../data/openalexTaxonomy.json' with { type: 'json' }
 import { loadEmbeddingCatalog } from '../utils/embeddingCatalogStore.js'
 import { createEmbeddingClassifier } from '../utils/embeddingClassifier.js'
+import { ICON_DECISION_VERSION, decideIcon } from './iconDecisionService.js'
 import { CLASSIFICATION_SOURCES, classifyModule, iconForCategory } from './moduleClassificationService.js'
 import { getNameEmbedding } from './nameEmbeddingService.js'
 
@@ -18,6 +19,8 @@ const hierarchy = {
   fieldOf: new Map(taxonomy.subfields.map(({ id, field }) => [id, field])),
   domainOf: new Map(taxonomy.fields.map(({ id, domain }) => [id, domain])),
 }
+
+const subfieldNames = new Map(taxonomy.subfields.map(({ id, name }) => [id, name]))
 
 const ownIcons = (categoryId) => [iconForCategory(categoryId), ...(iconCandidates.extraIcons[categoryId] ?? [])]
 
@@ -53,22 +56,43 @@ function isSettledWithoutAi({ source }, name) {
   return source === CLASSIFICATION_SOURCES.WORD_LIST && classifyModule({ name }).source !== source
 }
 
+// iconVersion 0: ohne vollständige KI-Entscheidung, wird von icons:update neu berechnet
+const complete = (result) => ({ ...result, iconVersion: ICON_DECISION_VERSION, aiFailed: false })
+const incomplete = (result, error) => {
+  console.error('KI-Zuordnung unvollständig, nutze die Rückfallebene:', error.message)
+  return { ...result, iconVersion: 0, aiFailed: true }
+}
+
+/** Kategorie und Icon über Embeddings; eine sichere Wortlisten-Kategorie legt das Hauptthema fest. */
+async function classifyByEmbedding(name, { source, subjectCategory }) {
+  const vector = await getNameEmbedding(name)
+  const knownCategory = source === CLASSIFICATION_SOURCES.WORD_LIST ? subjectCategory : null
+  return getVectorClassifier()(vector, knownCategory)
+}
+
 /**
- * Kategorie und Icon mit Live-KI: Override -> sichere Wortliste (legt das Hauptthema fest) ->
- * Embedding des ganzen Namens. Ist die KI unsicher, gibt es keine Kategorie und das neutrale Icon. Scheitert die KI, gilt das Ergebnis von classifyModule
- * (Wortliste, Tabelle, Fallback) und `aiFailed` ist gesetzt.
+ * Kategorie und Icon mit Live-KI: Override und Namen ohne Fachbezug stehen sofort fest. Sonst
+ * bestimmen Embeddings die Kategorie, und das Sprachmodell wählt das Icon aus dem ganzen Katalog.
+ * Rückfallebenen: ohne Sprachmodell das Icon der Embeddings, ohne Embeddings classifyModule
+ * (Wortliste, Tabelle, neutral). In beiden Fällen ist `aiFailed` gesetzt.
  */
 export async function classifyModuleWithAi({ name, code } = {}) {
-  const fallback = classifyModule({ name, code })
-  if (isSettledWithoutAi(fallback, name)) return { ...fallback, aiFailed: false }
+  const basic = classifyModule({ name, code })
+  if (isSettledWithoutAi(basic, name)) return complete(basic)
+
+  let embedded
   try {
-    const vector = await getNameEmbedding(name)
-    const isListed = fallback.source === CLASSIFICATION_SOURCES.WORD_LIST
-    const result = getVectorClassifier()(vector, isListed ? fallback.subjectCategory : null)
-    const { subjectCategory, icon } = result ?? { subjectCategory: null, icon: NEUTRAL_MODULE_ICON }
-    return { subjectCategory, icon, source: CLASSIFICATION_SOURCES.AI, aiFailed: false }
+    embedded = await classifyByEmbedding(name, basic)
   } catch (error) {
-    console.error('KI-Zuordnung nicht möglich, nutze Wortliste und Tabelle:', error.message)
-    return { ...fallback, aiFailed: true }
+    return incomplete(basic, error)
+  }
+
+  const { subjectCategory, topCategories } = embedded
+  const result = { subjectCategory, icon: embedded.icon ?? NEUTRAL_MODULE_ICON, source: CLASSIFICATION_SOURCES.AI }
+  try {
+    const icon = await decideIcon(name, topCategories.map((id) => subfieldNames.get(id)))
+    return complete({ ...result, icon: icon ?? result.icon })
+  } catch (error) {
+    return incomplete(result, error)
   }
 }

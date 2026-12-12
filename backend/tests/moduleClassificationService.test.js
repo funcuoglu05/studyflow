@@ -83,6 +83,7 @@ describe('classifyModule – echte Daten', () => {
     ['Design Thinking', 'Palette'],
     ['Heraldik', 'ScrollText'],
     ['Imkerei', 'Bug'],
+    ['Jura', 'Scale'],
   ])('%s -> %s', (name, icon) => {
     expect(classifyModule({ name }).icon).toBe(icon)
   })

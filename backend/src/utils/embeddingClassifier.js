@@ -1,4 +1,5 @@
 const TOP_TOPICS = 3
+const TOP_CATEGORIES = 3
 
 const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length
 const descending = (a, b) => b.similarity - a.similarity
@@ -52,15 +53,19 @@ export function createEmbeddingClassifier({ catalog, hierarchy, iconsOf, iconFor
 
   /**
    * Haupt-, Nebenthema und Icon eines Vektors. Ist das Hauptthema schon sicher bekannt
-   * (`knownCategory`), wählt die KI nur noch Nebenthema und Icon. Liefert null, wenn das
-   * Hauptthema unsicher ist.
+   * (`knownCategory`), wählt die KI nur noch Nebenthema und Icon. Ist das Hauptthema unsicher,
+   * sind alle drei null. topCategories: die ähnlichsten Subfields, unabhängig davon.
    */
   return function classify(vector, knownCategory = null) {
     const ranked = rankSubfields(catalog, vector)
     const subjectCategory = knownCategory ?? ranked[0].id
     const secondary = findSecondary(ranked, subjectCategory)
-    if (knownCategory === null && isUncertain(ranked[0], secondary)) return null
+    const topCategories = ranked.slice(0, TOP_CATEGORIES).map(({ id }) => id)
+    if (knownCategory === null && isUncertain(ranked[0], secondary)) {
+      return { subjectCategory: null, secondaryCategory: null, icon: null, topCategories }
+    }
     return {
+      topCategories,
       subjectCategory,
       secondaryCategory: secondary?.id ?? null,
       icon: selectIcon(vector, subjectCategory, secondary),

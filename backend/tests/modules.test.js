@@ -5,6 +5,7 @@ import { NEUTRAL_MODULE_ICON } from '../src/constants.js'
 import { CategoryMiss } from '../src/models/CategoryMiss.js'
 import { Module } from '../src/models/Module.js'
 import { NameEmbedding } from '../src/models/NameEmbedding.js'
+import { runAiModel } from '../src/services/cloudflareAiService.js'
 import { EMBEDDING_DIM, embedTexts } from '../src/services/embeddingService.js'
 import { useTestDb } from './helpers/testDb.js'
 
@@ -13,6 +14,7 @@ vi.mock('../src/services/embeddingService.js', async (importOriginal) => ({
   ...(await importOriginal()),
   embedTexts: vi.fn(),
 }))
+vi.mock('../src/services/cloudflareAiService.js', () => ({ runAiModel: vi.fn() }))
 
 useTestDb()
 
@@ -35,6 +37,7 @@ const createModule = (agent, body = ANALYSIS) => agent.post('/api/modules').send
 let lea
 
 beforeEach(async () => {
+  runAiModel.mockReset().mockResolvedValue({}) // ungültige Antwort: Icon der Embeddings gilt
   embedTexts.mockReset().mockResolvedValue([NEUTRAL_VECTOR])
   lea = await signedInAgent(LEA)
 })
@@ -63,6 +66,7 @@ describe('POST /api/modules', () => {
     expect(res.body.module.id).toMatch(/^[0-9a-f]{24}$/)
     expect(res.body.module._id).toBeUndefined()
     expect(res.body.module.__v).toBeUndefined()
+    expect(res.body.module).not.toHaveProperty('iconVersion')
   })
 
   it('braucht nur den Namen und kürzt Leerzeichen', async () => {
@@ -227,6 +231,8 @@ describe('Live-KI', () => {
     await createModule(lea, { name: ' Zauberei ', credits: 5 })
 
     expect(embedTexts.mock.calls).toEqual([[['Zauberei']]])
+    expect(runAiModel).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(runAiModel.mock.calls)).not.toContain('Weber')
     const cached = await NameEmbedding.find().lean()
     expect(cached).toHaveLength(1)
     expect(Object.keys(cached[0]).sort()).toEqual(['_id', 'name', 'vector'])

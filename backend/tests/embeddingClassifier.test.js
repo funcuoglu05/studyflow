@@ -30,7 +30,7 @@ const classify = createEmbeddingClassifier({
 
 describe('createEmbeddingClassifier', () => {
   it('wählt das Icon mit klarem Vorsprung, auch wenn es nicht das Standard-Icon ist', () => {
-    expect(classify([0.6, 0, 0.8, 0])).toEqual({ subjectCategory: 2207, secondaryCategory: null, icon: 'Bot' })
+    expect(classify([0.6, 0, 0.8, 0])).toEqual({ subjectCategory: 2207, secondaryCategory: null, icon: 'Bot', topCategories: [2207, 2746] })
   })
 
   it('nimmt auch Icons des Nebenthemas aus einem anderen Field', () => {
@@ -45,12 +45,12 @@ describe('createEmbeddingClassifier', () => {
     expect(classify([0.6, 0, 0, -0.8])).toMatchObject({ subjectCategory: 2207, icon: 'Gauge' })
   })
 
-  it('liefert null bei niedriger Ähnlichkeit', () => {
-    expect(classify([0.3, 0, 0.95, 0])).toBeNull()
+  it('liefert keine Zuordnung bei niedriger Ähnlichkeit', () => {
+    expect(classify([0.3, 0, 0.95, 0])).toEqual({ subjectCategory: null, secondaryCategory: null, icon: null, topCategories: [2207, 2746] })
   })
 
-  it('liefert null, wenn eine andere Domain fast gleichauf liegt', () => {
-    expect(classify([0.7, 0.68, 0, 0.2])).toBeNull()
+  it('liefert keine Zuordnung, wenn eine andere Domain fast gleichauf liegt', () => {
+    expect(classify([0.7, 0.68, 0, 0.2])).toEqual({ subjectCategory: null, secondaryCategory: null, icon: null, topCategories: [2207, 2746] })
   })
 
   it('behält ein sicher bekanntes Hauptthema', () => {

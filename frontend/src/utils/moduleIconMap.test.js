@@ -10,7 +10,7 @@ const CUSTOM_ICONS = ['ProgressBars']
 const backendIcons = [
   ...new Set([
     ...Object.values(subjectIcons).flatMap((level) => Object.values(level).map(({ icon }) => icon)),
-    ...Object.values(iconCandidates.extraIcons).flat(),
+    ...Object.keys(iconCandidates.meanings),
   ]),
 ]
 

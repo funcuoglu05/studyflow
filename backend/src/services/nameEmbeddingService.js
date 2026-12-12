@@ -1,7 +1,7 @@
 import { NameEmbedding } from '../models/NameEmbedding.js'
+import { nameKey } from '../utils/nameKey.js'
+import { AI_REQUESTS, reserveNeurons } from './aiBudgetService.js'
 import { embedTexts } from './embeddingService.js'
-
-const cacheKey = (name) => name.normalize('NFC').replace(/\s+/g, ' ').trim()
 
 const toBuffer = (vector) => Buffer.from(Float32Array.from(vector).buffer)
 // Kopie, weil Float32Array einen durch 4 teilbaren Startpunkt im Speicher braucht.
@@ -18,10 +18,11 @@ async function saveToCache(name, vector) {
 
 /** Embedding eines Modulnamens aus der Datenbank, sonst von Cloudflare. Wirft, wenn beides scheitert. */
 export async function getNameEmbedding(name) {
-  const key = cacheKey(name)
+  const key = nameKey(name)
   const cached = await NameEmbedding.findOne({ name: key })
   if (cached) return toVector(cached.vector)
 
+  await reserveNeurons(AI_REQUESTS.EMBEDDING)
   const [vector] = await embedTexts([key])
   await saveToCache(key, vector)
   return Float32Array.from(vector)

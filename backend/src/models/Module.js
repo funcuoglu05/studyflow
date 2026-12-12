@@ -23,6 +23,8 @@ const moduleSchema = new mongoose.Schema(
     // Kategorie erkannt, fehlend = noch nicht klassifiziert (wird beim Laden nachgeholt).
     subjectCategory: { type: Number },
     icon: { type: String },
+    // ICON_DECISION_VERSION, mit der das Icon bestimmt wurde; fehlt oder 0 = noch ohne Sprachmodell.
+    iconVersion: { type: Number },
   },
   { timestamps: true }
 )
@@ -33,6 +35,7 @@ moduleSchema.set('toJSON', {
     ret.userId = ret.userId.toString()
     delete ret._id
     delete ret.__v
+    delete ret.iconVersion
     return ret
   },
 })

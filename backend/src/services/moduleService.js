@@ -39,9 +39,9 @@ function ownModuleFilter(userId, moduleId) {
 
 /** Kategorie und Icon per KI; bei KI-Ausfall das bisherige System samt Vormerkung in categoryMisses. */
 async function classify({ name, code }) {
-  const { subjectCategory, icon, aiFailed } = await classifyModuleWithAi({ name, code })
+  const { subjectCategory, icon, iconVersion, aiFailed } = await classifyModuleWithAi({ name, code })
   if (aiFailed) await recordCategoryMiss(name)
-  return { subjectCategory, icon }
+  return { subjectCategory, icon, iconVersion }
 }
 
 /** Ohne KI, damit das Laden der Modulliste nie auf Cloudflare wartet; Unsicheres wird vorgemerkt. */
