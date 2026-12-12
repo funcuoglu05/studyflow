@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom'
 import logo from '../../assets/StudyFlow-Logo.png'
+import { PATHS } from '../../routes/paths'
 import BrandSlogan from './BrandSlogan'
 import FeatureItem from './FeatureItem'
 
@@ -9,13 +11,12 @@ const ILLUSTRATION_SIZE = Object.freeze({ width: 1022, height: 577 })
 export default function BrandPanel({ subtitle, features, featureVariant, illustration }) {
   return (
     <section className="flex flex-col items-center text-center">
-      <img
-        src={logo}
-        alt="StudyFlow"
-        width={1024}
-        height={915}
-        className="h-auto w-full max-w-[200px] lg:max-w-[340px]"
-      />
+      <Link
+        to={PATHS.HOME}
+        className="w-full max-w-[200px] rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-link/30 lg:max-w-[340px]"
+      >
+        <img src={logo} alt="StudyFlow" width={1024} height={915} className="h-auto w-full" />
+      </Link>
       {illustration ? (
         <>
           <BrandSlogan />

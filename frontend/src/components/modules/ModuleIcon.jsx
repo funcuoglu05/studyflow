@@ -1,14 +1,14 @@
-import { getModuleIconKey, getModuleTone } from '../../utils/moduleDisplay'
-import { MODULE_ICONS } from '../../utils/moduleIconMap'
+import { getModuleTone } from '../../utils/moduleDisplay'
+import { MODULE_ICONS, NEUTRAL_ICON } from '../../utils/moduleIconMap'
 
 const TONE_CLASSES = {
   purple: 'bg-tone-purple-bg text-accent',
   teal: 'bg-tone-teal-bg text-tone-teal',
 }
 
-/** Icon wird automatisch aus Modulname und Kürzel erkannt. */
+/** Zeigt das vom Backend gespeicherte Icon (aus Modulname und Kürzel bestimmt). */
 export default function ModuleIcon({ module }) {
-  const Icon = MODULE_ICONS[getModuleIconKey(module)]
+  const Icon = MODULE_ICONS[module.icon] ?? MODULE_ICONS[NEUTRAL_ICON]
   const toneClasses = TONE_CLASSES[getModuleTone(module.id)]
 
   return (

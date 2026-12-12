@@ -1,13 +1,26 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import request from 'supertest'
 import app from '../src/app.js'
+import { NEUTRAL_MODULE_ICON } from '../src/constants.js'
+import { CategoryMiss } from '../src/models/CategoryMiss.js'
+import { Module } from '../src/models/Module.js'
+import { NameEmbedding } from '../src/models/NameEmbedding.js'
+import { EMBEDDING_DIM, embedTexts } from '../src/services/embeddingService.js'
 import { useTestDb } from './helpers/testDb.js'
+
+// Nie die echte Cloudflare-API aufrufen
+vi.mock('../src/services/embeddingService.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  embedTexts: vi.fn(),
+}))
 
 useTestDb()
 
 const LEA = { name: 'Lea Schmidt', email: 'lea@example.com', password: 'sicheres-passwort' }
 const BEN = { name: 'Ben Braun', email: 'ben@example.com', password: 'anderes-passwort' }
 const ANALYSIS = { name: 'Analysis', code: 'MAT-101', credits: 5, lecturer: 'Prof. Dr. Weber' }
+// Ohne Ähnlichkeit zu irgendetwas: Sichere Kategorien behalten ihr Standard-Icon.
+const NEUTRAL_VECTOR = Array(EMBEDDING_DIM).fill(0)
 const UNKNOWN_ID = '507f1f77bcf86cd799439011'
 
 /** Registriert einen Nutzer und liefert einen Agenten mit Sitzungs-Cookie. */
@@ -22,6 +35,7 @@ const createModule = (agent, body = ANALYSIS) => agent.post('/api/modules').send
 let lea
 
 beforeEach(async () => {
+  embedTexts.mockReset().mockResolvedValue([NEUTRAL_VECTOR])
   lea = await signedInAgent(LEA)
 })
 
@@ -158,6 +172,96 @@ describe('PATCH /api/modules/:id', () => {
 
     expect(res.status).toBe(400)
     expect(res.body.error.fields).toHaveProperty('name')
+  })
+})
+
+// Zauberei kennt weder Wortliste noch Tabelle.
+const MATH = 26
+const STATISTICS = 2613
+
+describe('Kategorie und Icon', () => {
+  const patchModule = (id, body) => lea.patch(`/api/modules/${id}`).send(body)
+
+  it('speichert beim Anlegen Kategorie und Icon und ignoriert mitgeschickte Werte', async () => {
+    const res = await createModule(lea, { name: 'Zauberei', code: 'MAT-1', icon: 'Rocket', subjectCategory: 1 })
+
+    expect(res.body.module).toMatchObject({ subjectCategory: MATH, icon: 'Sigma' })
+    expect(await Module.findById(res.body.module.id)).toMatchObject({ subjectCategory: MATH, icon: 'Sigma' })
+  })
+
+  it('bestimmt beides neu, wenn sich Name oder Kürzel ändern', async () => {
+    embedTexts.mockRejectedValue(new Error('nicht erreichbar'))
+    const { body } = await createModule(lea, { name: 'Zauberei', code: 'MAT-1' })
+
+    const withoutCode = await patchModule(body.module.id, { code: '' })
+    expect(withoutCode.body.module).toMatchObject({ subjectCategory: null, icon: NEUTRAL_MODULE_ICON })
+
+    const renamed = await patchModule(body.module.id, { name: 'Statistik' })
+    expect(renamed.body.module).toMatchObject({ subjectCategory: STATISTICS, icon: 'ProgressBars' })
+  })
+
+  it('behält beides bei anderen Änderungen', async () => {
+    const { body } = await createModule(lea, { name: 'Statistik' })
+    const res = await patchModule(body.module.id, { credits: 5, lecturer: 'Dr. Neu' })
+
+    expect(res.body.module).toMatchObject({ subjectCategory: STATISTICS, icon: 'ProgressBars' })
+  })
+
+  it('klassifiziert ältere Module beim Laden nach und speichert das Ergebnis', async () => {
+    const { body } = await createModule(lea, { name: 'Statistik' })
+    await Module.updateOne({ _id: body.module.id }, { $unset: { subjectCategory: '', icon: '' } })
+
+    embedTexts.mockClear()
+
+    const res = await lea.get('/api/modules')
+
+    expect(embedTexts).not.toHaveBeenCalled() // das Laden wartet nie auf die KI
+    expect(res.body.modules[0]).toMatchObject({ subjectCategory: STATISTICS, icon: 'ProgressBars' })
+    expect(await Module.findById(body.module.id)).toMatchObject({ subjectCategory: STATISTICS })
+  })
+})
+
+describe('Live-KI', () => {
+  it('schickt nur den Modulnamen und fragt denselben Namen nur einmal an', async () => {
+    await createModule(lea, { name: 'Zauberei', lecturer: 'Prof. Dr. Weber' })
+    await createModule(lea, { name: ' Zauberei ', credits: 5 })
+
+    expect(embedTexts.mock.calls).toEqual([[['Zauberei']]])
+    const cached = await NameEmbedding.find().lean()
+    expect(cached).toHaveLength(1)
+    expect(Object.keys(cached[0]).sort()).toEqual(['_id', 'name', 'vector'])
+  })
+
+  it('legt das Modul trotz KI-Ausfall an und merkt auch sichere Namen vor', async () => {
+    embedTexts.mockRejectedValue(new Error('nicht erreichbar'))
+    const res = await createModule(lea, { name: 'Statistik' })
+
+    expect(res.status).toBe(201)
+    expect(res.body.module).toMatchObject({ subjectCategory: STATISTICS, icon: 'ProgressBars' })
+    expect(await CategoryMiss.findOne({ name: 'statistik' })).toMatchObject({ count: 1 })
+    expect(await NameEmbedding.countDocuments()).toBe(0)
+  })
+})
+
+describe('categoryMisses', () => {
+  it('merkt sich bei KI-Ausfall Namen normalisiert und ohne Personenbezug', async () => {
+    embedTexts.mockRejectedValue(new Error('nicht erreichbar'))
+    const ben = await signedInAgent(BEN)
+    await createModule(lea, { name: 'Zauberei' })
+    await createModule(ben, { name: 'Zauberei II' })
+
+    const misses = await CategoryMiss.find().lean()
+
+    expect(misses).toHaveLength(1)
+    expect(misses[0]).toMatchObject({ name: 'zauberei', count: 2 })
+    expect(Object.keys(misses[0]).sort()).toEqual(['_id', 'count', 'lastSeenAt', 'name'])
+  })
+
+  it('merkt sich nichts, wenn die KI antwortet oder nicht gebraucht wird', async () => {
+    await createModule(lea, { name: 'Statistik' })
+    await createModule(lea, { name: 'Zauberei', code: 'MAT-1' })
+
+    expect(await CategoryMiss.countDocuments()).toBe(0)
   })
 })
 

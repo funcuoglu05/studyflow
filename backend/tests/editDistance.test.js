@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fuzzyPrefixDistance } from './editDistance'
+import { fuzzyPrefixDistance } from '../src/utils/editDistance.js'
 
 describe('fuzzyPrefixDistance', () => {
   it.each([

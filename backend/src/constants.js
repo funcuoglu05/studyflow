@@ -32,3 +32,5 @@ export const ERROR_CODES = {
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
   NOT_FOUND: 'NOT_FOUND',
 }
+// Icon für Module, wenn weder Tabelle noch Wortliste ein Fachgebiet erkennen (bewusst kein Buch).
+export const NEUTRAL_MODULE_ICON = 'GraduationCap'

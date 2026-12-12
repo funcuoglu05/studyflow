@@ -18,6 +18,11 @@ const moduleSchema = new mongoose.Schema(
       validate: { validator: isValidCredits, message: 'Ungültige Leistungspunkte' },
     },
     lecturer: { type: String, trim: true, maxlength: MODULE_LIMITS.lecturerMaxLength },
+    // Beides wird automatisch aus Name und Kürzel bestimmt (aiClassificationService),
+    // nie vom Client gesetzt. subjectCategory: OpenAlex-Subfield- oder Field-ID, null = keine
+    // Kategorie erkannt, fehlend = noch nicht klassifiziert (wird beim Laden nachgeholt).
+    subjectCategory: { type: Number },
+    icon: { type: String },
   },
   { timestamps: true }
 )
