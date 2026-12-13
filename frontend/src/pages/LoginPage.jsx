@@ -1,7 +1,7 @@
 import { Calendar, CircleCheck } from 'lucide-react'
 import AuthCard from '../components/auth/AuthCard'
 import AuthLayout from '../components/auth/AuthLayout'
-import ProgressBarsIcon from '../components/auth/ProgressBarsIcon'
+import ProgressBarsIcon from '../components/ui/ProgressBarsIcon'
 import Divider from '../components/auth/Divider'
 import LoginForm from '../components/auth/LoginForm'
 import OAuthErrorAlert from '../components/auth/OAuthErrorAlert'

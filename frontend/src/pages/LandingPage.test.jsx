@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { getMe } from '../api/authService'
@@ -33,7 +33,7 @@ describe('Startseite', () => {
       expect(await screen.findByRole('heading', { level: 1, name: /Dein Studium\./ })).toBeDefined()
       expect(screen.getByRole('heading', { name: 'Alles, was du für dein Studium brauchst' })).toBeDefined()
       expect(screen.getByAltText('Beispielansicht des StudyFlow-Dashboards')).toBeDefined()
-      expect(document.title).toBe(LANDING_TITLE)
+      await waitFor(() => expect(document.title).toBe(LANDING_TITLE))
     })
 
     it('verlinkt die Buttons auf Anmeldung und Registrierung', async () => {

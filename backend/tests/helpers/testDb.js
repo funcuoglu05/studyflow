@@ -1,9 +1,9 @@
 import { beforeAll, afterAll, afterEach } from 'vitest'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import { connect, disconnect } from '../../src/db.js'
-import { User } from '../../src/models/User.js'
+import mongoose from 'mongoose'
 
-/** Startet pro Testdatei eine In-Memory-MongoDB und leert die Nutzer nach jedem Test. */
+/** Startet pro Testdatei eine In-Memory-MongoDB und leert alle Collections nach jedem Test. */
 export function useTestDb() {
   let mongo
 
@@ -14,7 +14,8 @@ export function useTestDb() {
   }, 60_000)
 
   afterEach(async () => {
-    await User.deleteMany({})
+    const collections = Object.values(mongoose.connection.collections)
+    await Promise.all(collections.map((collection) => collection.deleteMany({})))
   })
 
   afterAll(async () => {
