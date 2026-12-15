@@ -10,6 +10,7 @@ import ModulesPage from './pages/ModulesPage'
 import RegisterPage from './pages/RegisterPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ResetSuccessPage from './pages/ResetSuccessPage'
+import TasksPage from './pages/TasksPage'
 import GuestRoute from './routes/GuestRoute'
 import ProtectedRoute from './routes/ProtectedRoute'
 import { NAV_ITEMS } from './routes/navigation'
@@ -26,6 +27,7 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path={PATHS.DASHBOARD} element={<DashboardPage />} />
+              <Route path={PATHS.TASKS} element={<TasksPage />} />
               <Route path={PATHS.MODULES} element={<ModulesPage />} />
               {COMING_SOON_ITEMS.map(({ label, to }) => (
                 <Route key={to} path={to} element={<ComingSoonPage title={label} />} />

@@ -1,0 +1,278 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
+import { getMe } from '../api/authService'
+import { listModules } from '../api/modulesService'
+import * as tasksService from '../api/tasksService'
+import { PATHS } from '../routes/paths'
+import { TASKS_TITLE } from './TasksPage'
+
+vi.mock('../api/authService', () => ({ getMe: vi.fn() }))
+vi.mock('../api/modulesService', () => ({ listModules: vi.fn() }))
+vi.mock('../api/tasksService', () => ({
+  listTasks: vi.fn(),
+  createTask: vi.fn(),
+  updateTask: vi.fn(),
+  changeTaskStatus: vi.fn(),
+  deleteTask: vi.fn(),
+}))
+
+const ANALYSIS = { id: 'm1', name: 'Analysis', code: 'MAT-101' }
+const STATISTICS = { id: 'm2', name: 'Statistik', code: null }
+// Fristen weit in der Zukunft bzw. Vergangenheit, damit die Tests nicht vom heutigen Datum abhängen.
+const FUTURE_DEADLINE = '2099-01-15'
+const PAST_DEADLINE = '2000-01-10'
+// So tippt man die Fristen ins Feld (tt.mm.jjjj)
+const FUTURE_DEADLINE_TYPED = '15.01.2099'
+const PAST_DEADLINE_TYPED = '10.01.2000'
+
+function makeTask(overrides) {
+  return {
+    id: 't1',
+    title: 'Übungsblatt 2',
+    description: '',
+    deadline: '2026-12-19',
+    priority: 'medium',
+    status: 'todo',
+    moduleId: ANALYSIS.id,
+    module: ANALYSIS,
+    daysUntilDeadline: 4,
+    completedAt: null,
+    ...overrides,
+  }
+}
+
+const SHEET = makeTask()
+const OVERDUE = makeTask({ id: 't2', title: 'Protokoll', deadline: '2026-12-10', daysUntilDeadline: -5, priority: 'high', status: 'in_progress', moduleId: STATISTICS.id, module: STATISTICS })
+const DONE = makeTask({ id: 't3', title: 'Referat', deadline: '2026-12-01', daysUntilDeadline: -14, status: 'done' })
+
+function mockApi({ tasks = [SHEET], modules = [ANALYSIS, STATISTICS] } = {}) {
+  tasksService.listTasks.mockResolvedValue(tasks)
+  listModules.mockResolvedValue(modules)
+}
+
+function renderApp() {
+  window.history.pushState({}, '', PATHS.TASKS)
+  return render(<App />)
+}
+
+function renderTasksPage(data) {
+  mockApi(data)
+  return renderApp()
+}
+
+const rows = async () => within(await screen.findByRole('region', { name: 'Aufgaben' })).getAllByRole('listitem')
+const openCreateDialog = async () => {
+  // Erst nach dem Laden: Im leeren Zustand ersetzt die Hinweisfläche den Button der Kopfzeile.
+  await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'Neue Aufgabe' }))
+  return within(await screen.findByRole('dialog', { name: 'Neue Aufgabe' }))
+}
+const change = (dialog, label, value) => fireEvent.change(dialog.getByLabelText(label), { target: { value } })
+
+describe('Aufgabenübersicht', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getMe.mockResolvedValue({ name: 'Lea' })
+  })
+
+  afterEach(cleanup)
+
+  it('zeigt Titel, Modul, Frist, Status und Priorität; erledigte Aufgaben am Ende', async () => {
+    renderTasksPage({ tasks: [DONE, SHEET, OVERDUE] })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Alle Aufgaben' })).toBeDefined()
+    const [overdue, sheet, done] = await rows()
+
+    expect(overdue.textContent).toContain('Protokoll')
+    expect(within(overdue).getByText('Statistik')).toBeDefined()
+    expect(within(overdue).getByText('Do, 10.12. (überfällig)')).toBeDefined()
+    expect(within(overdue).getByRole('button', { name: /Status von „Protokoll“: In Progress/ })).toBeDefined()
+    expect(within(overdue).getByText('Hoch')).toBeDefined()
+
+    expect(within(sheet).getByText('Analysis')).toBeDefined()
+    expect(within(sheet).getByText('Sa, 19.12. (in 4 Tagen)')).toBeDefined()
+    expect(within(sheet).getByText('Mittel')).toBeDefined()
+
+    expect(within(done).getByText('Di, 01.12.')).toBeDefined()
+    expect(within(done).getByRole('button', { name: /Status von „Referat“: Done/ })).toBeDefined()
+    await waitFor(() => expect(document.title).toBe(TASKS_TITLE))
+  })
+
+  it('ist über die Navigation erreichbar statt "Folgt in Kürze"', async () => {
+    renderTasksPage()
+
+    await screen.findByRole('heading', { name: 'Alle Aufgaben' })
+    expect(screen.queryByText(/Folgt in Kürze/)).toBeNull()
+    const navLinks = screen.getAllByRole('link', { name: 'Aufgaben' })
+    expect(navLinks.every((link) => link.getAttribute('href') === PATHS.TASKS)).toBe(true)
+  })
+
+  it('zeigt einen leeren Zustand mit Button "Neue Aufgabe"', async () => {
+    renderTasksPage({ tasks: [] })
+
+    expect(await screen.findByRole('heading', { name: 'Noch keine Aufgaben' })).toBeDefined()
+    expect(screen.getAllByRole('button', { name: 'Neue Aufgabe' })).toHaveLength(1)
+    await openCreateDialog()
+  })
+
+  it('zeigt einen Fehler beim Laden mit "Erneut versuchen"', async () => {
+    mockApi()
+    tasksService.listTasks.mockRejectedValueOnce(new Error('Server nicht erreichbar'))
+    renderApp()
+
+    expect(await screen.findByText('Server nicht erreichbar')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
+    expect((await rows())[0].textContent).toContain('Übungsblatt 2')
+  })
+
+  describe('Dialog "Neue Aufgabe"', () => {
+    it('meldet fehlende Pflichtfelder direkt am Feld und speichert nicht', async () => {
+      renderTasksPage()
+      const dialog = await openCreateDialog()
+
+      fireEvent.click(dialog.getByRole('button', { name: 'Speichern' }))
+
+      expect(await dialog.findByText('Bitte einen Titel eingeben.')).toBeDefined()
+      expect(dialog.getByLabelText(/Titel/).getAttribute('aria-invalid')).toBe('true')
+      expect(dialog.getByLabelText(/Modul/).getAttribute('aria-invalid')).toBe('true')
+      expect(dialog.getByText('Bitte ein Modul wählen.')).toBeDefined()
+      expect(dialog.getByText('Bitte eine Abgabefrist wählen.')).toBeDefined()
+      expect(tasksService.createTask).not.toHaveBeenCalled()
+    })
+
+    it('legt eine Aufgabe an (Priorität standardmäßig Mittel) und zeigt sie sofort', async () => {
+      renderTasksPage({ tasks: [] })
+      tasksService.createTask.mockImplementation(async (payload) =>
+        makeTask({ id: 'new', ...payload, module: STATISTICS, daysUntilDeadline: 26_000 }),
+      )
+      const dialog = await openCreateDialog()
+
+      expect(dialog.getByRole('radio', { name: 'Mittel' }).checked).toBe(true)
+      change(dialog, /Titel/, '  Hausarbeit  ')
+      change(dialog, /Modul/, STATISTICS.id)
+      change(dialog, /Abgabefrist/, FUTURE_DEADLINE_TYPED)
+      change(dialog, /Beschreibung/, 'https://olat.example/kurs')
+      fireEvent.click(dialog.getByRole('button', { name: 'Speichern' }))
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(tasksService.createTask).toHaveBeenCalledWith({
+        title: 'Hausarbeit',
+        moduleId: STATISTICS.id,
+        deadline: FUTURE_DEADLINE,
+        priority: 'medium',
+        description: 'https://olat.example/kurs',
+      })
+      expect((await rows())[0].textContent).toContain('Hausarbeit')
+    })
+
+    it('zeigt Fehler des Servers am Feld', async () => {
+      renderTasksPage()
+      tasksService.createTask.mockRejectedValue(
+        Object.assign(new Error('Das Modul wurde nicht gefunden.'), {
+          code: 'VALIDATION_ERROR',
+          fields: { moduleId: 'Bitte ein eigenes Modul wählen.' },
+        }),
+      )
+      const dialog = await openCreateDialog()
+      change(dialog, /Titel/, 'Hausarbeit')
+      change(dialog, /Modul/, ANALYSIS.id)
+      change(dialog, /Abgabefrist/, FUTURE_DEADLINE_TYPED)
+      fireEvent.click(dialog.getByRole('button', { name: 'Speichern' }))
+
+      expect(await dialog.findByText('Bitte ein eigenes Modul wählen.')).toBeDefined()
+    })
+
+    it('fragt bei vergangener Frist vor dem Speichern nach', async () => {
+      renderTasksPage()
+      tasksService.createTask.mockResolvedValue(makeTask({ id: 'new', deadline: PAST_DEADLINE }))
+      const dialog = await openCreateDialog()
+      change(dialog, /Titel/, 'Nachtrag')
+      change(dialog, /Modul/, ANALYSIS.id)
+      change(dialog, /Abgabefrist/, PAST_DEADLINE_TYPED)
+
+      fireEvent.click(dialog.getByRole('button', { name: 'Speichern' }))
+      expect(await dialog.findByText(/liegt in der Vergangenheit/)).toBeDefined()
+      expect(tasksService.createTask).not.toHaveBeenCalled()
+
+      fireEvent.click(dialog.getByRole('button', { name: 'Zurück' }))
+      expect(dialog.queryByText(/liegt in der Vergangenheit/)).toBeNull()
+
+      fireEvent.click(dialog.getByRole('button', { name: 'Speichern' }))
+      fireEvent.click(await dialog.findByRole('button', { name: 'Trotzdem speichern' }))
+      await waitFor(() => expect(tasksService.createTask).toHaveBeenCalledTimes(1))
+    })
+
+    it('weist ohne Module auf die Modulseite hin', async () => {
+      renderTasksPage({ tasks: [], modules: [] })
+      const dialog = await openCreateDialog()
+
+      const link = await dialog.findByRole('link', { name: 'Module' })
+      expect(link.getAttribute('href')).toBe(PATHS.MODULES)
+      expect(dialog.getByLabelText(/Modul/).disabled).toBe(true)
+    })
+  })
+
+  it('bearbeitet eine Aufgabe und zeigt neue Frist und Priorität ohne Neuladen', async () => {
+    renderTasksPage({ tasks: [SHEET, OVERDUE] })
+    tasksService.updateTask.mockImplementation(async (id, payload) =>
+      makeTask({ id, ...payload, daysUntilDeadline: 2 }),
+    )
+    const [, sheet] = await rows()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Aufgabe „Übungsblatt 2“ bearbeiten' }))
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Aufgabe bearbeiten' }))
+    expect(dialog.getByLabelText(/Titel/).value).toBe('Übungsblatt 2')
+    expect(dialog.getByLabelText(/Modul/).value).toBe(ANALYSIS.id)
+    expect(dialog.getByLabelText(/Abgabefrist/).value).toBe('19.12.2026')
+
+    change(dialog, /Abgabefrist/, '20.01.2099')
+    fireEvent.click(dialog.getByRole('radio', { name: 'Hoch' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Speichern' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(tasksService.updateTask).toHaveBeenCalledWith(SHEET.id, expect.objectContaining({ deadline: '2099-01-20', priority: 'high' }))
+    const [first, second] = await rows()
+    expect(first.textContent).toContain('Protokoll')
+    expect(within(second).getByText('Di, 20.01. (in 2 Tagen)')).toBeDefined()
+    expect(within(second).getByText('Hoch')).toBeDefined()
+    expect(tasksService.listTasks).toHaveBeenCalledTimes(1)
+  })
+
+  it('wechselt den Status über die Status-Pill', async () => {
+    renderTasksPage({ tasks: [SHEET] })
+    tasksService.changeTaskStatus.mockImplementation(async (id, status) => makeTask({ id, status }))
+    const [sheet] = await rows()
+
+    fireEvent.click(within(sheet).getByRole('button', { name: /Status von „Übungsblatt 2“: To Do/ }))
+    fireEvent.click(within(sheet).getByRole('menuitemradio', { name: 'Done' }))
+
+    expect(await within(sheet).findByRole('button', { name: /Status von „Übungsblatt 2“: Done/ })).toBeDefined()
+    expect(tasksService.changeTaskStatus).toHaveBeenCalledWith(SHEET.id, 'done')
+  })
+
+  it('löscht eine Aufgabe erst nach Bestätigung', async () => {
+    renderTasksPage({ tasks: [SHEET, OVERDUE] })
+    tasksService.deleteTask.mockResolvedValue(null)
+    const deleteButton = async () =>
+      within((await rows())[1]).getByRole('button', { name: 'Aufgabe „Übungsblatt 2“ löschen' })
+
+    fireEvent.click(await deleteButton())
+    let dialog = within(await screen.findByRole('dialog', { name: 'Aufgabe löschen?' }))
+    expect(dialog.getByText('„Übungsblatt 2“ wird dauerhaft gelöscht.')).toBeDefined()
+    fireEvent.click(dialog.getByRole('button', { name: 'Abbrechen' }))
+    expect(tasksService.deleteTask).not.toHaveBeenCalled()
+    expect(await rows()).toHaveLength(2)
+
+    fireEvent.click(await deleteButton())
+    dialog = within(await screen.findByRole('dialog', { name: 'Aufgabe löschen?' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Löschen' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(tasksService.deleteTask).toHaveBeenCalledWith(SHEET.id)
+    const remaining = await rows()
+    expect(remaining).toHaveLength(1)
+    expect(remaining[0].textContent).toContain('Protokoll')
+  })
+})

@@ -10,7 +10,7 @@ export default function AppLayout() {
       <WaveBackground />
       <TopNav />
       {/* Mobil unten Platz für die BottomNav inkl. iPhone-Home-Leiste */}
-      <main className="mx-auto max-w-[1400px] px-4 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-5 sm:px-8 md:pb-40 md:pt-6">
+      <main className="mx-auto max-w-[1400px] px-4 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-5 sm:px-8 md:pt-6 lg:pb-40">
         <Outlet />
       </main>
       <BottomNav />

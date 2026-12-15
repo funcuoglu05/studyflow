@@ -10,7 +10,7 @@ export default function MainNav() {
   return (
     <nav
       aria-label="Hauptnavigation"
-      className="order-last -mx-4 hidden w-[calc(100%+2rem)] overflow-x-auto md:block lg:order-none lg:mx-0 lg:w-auto lg:flex-1"
+      className="hidden flex-1 overflow-x-auto lg:block"
     >
       <ul className="flex px-2 lg:justify-center lg:gap-6 lg:px-0 xl:gap-14">
         {NAV_ITEMS.map(({ label, to, end }) => (
