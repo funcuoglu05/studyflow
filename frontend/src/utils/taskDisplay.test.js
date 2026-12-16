@@ -31,14 +31,20 @@ describe('isOverdue / sortTasks', () => {
     expect(isOverdue(task('a', '2026-12-01', 'in_progress', 0))).toBe(false)
   })
 
-  it('sortiert offene nach Frist und erledigte ans Ende, ohne die Eingabe zu ändern', () => {
+  it('sortiert kritisch, erhöht, normal, erledigt – je Stufe nach Frist –, ohne die Eingabe zu ändern', () => {
+    const withUrgency = (id, deadline, urgency, status) => ({ ...task(id, deadline, status), urgency })
     const tasks = [
-      task('done-early', '2026-12-01', 'done'),
-      task('late', '2026-12-30'),
-      task('early', '2026-12-10', 'in_progress'),
-      task('done-late', '2026-12-31', 'done'),
+      withUrgency('done-early', '2026-12-01', null, 'done'),
+      withUrgency('normal', '2026-12-28', 'normal'),
+      withUrgency('elevated-late', '2026-12-24', 'elevated'),
+      withUrgency('critical-late', '2026-12-18', 'critical'),
+      withUrgency('elevated-early', '2026-12-20', 'elevated'),
+      withUrgency('critical-early', '2026-12-10', 'critical', 'in_progress'),
+      withUrgency('done-late', '2026-12-31', null, 'done'),
     ]
-    expect(sortTasks(tasks).map(({ id }) => id)).toEqual(['early', 'late', 'done-early', 'done-late'])
+    expect(sortTasks(tasks).map(({ id }) => id)).toEqual([
+      'critical-early', 'critical-late', 'elevated-early', 'elevated-late', 'normal', 'done-early', 'done-late',
+    ])
     expect(tasks[0].id).toBe('done-early')
   })
 })

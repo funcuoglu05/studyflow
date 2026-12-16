@@ -1,8 +1,8 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import IconButton from '../ui/IconButton'
 import DeadlineLabel from './DeadlineLabel'
-import PriorityBadge from './PriorityBadge'
 import StatusMenu from './StatusMenu'
+import UrgencyBadge from './UrgencyBadge'
 import { NO_MODULE_LABEL, TASK_GRID_COLUMNS, TASK_TABLE_SPACING } from './taskStyles'
 
 // Aktions-Buttons zwischen 768 und 1023 px etwas kleiner, ab 1024 px wie bisher
@@ -22,7 +22,7 @@ export default function TaskRow({ task, onEdit, onDelete, onStatusChange }) {
       </div>
       <StatusMenu task={task} onChange={onStatusChange} />
       <div>
-        <PriorityBadge priority={task.priority} />
+        <UrgencyBadge urgency={task.urgency} />
       </div>
       <div className="flex justify-end gap-1">
         <IconButton icon={Pencil} label={`Aufgabe „${task.title}“ bearbeiten`} onClick={() => onEdit(task)} {...ACTION_BUTTON} />

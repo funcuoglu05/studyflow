@@ -1,12 +1,13 @@
 export const NO_MODULE_LABEL = 'Ohne Modul'
 
-// Farbtöne der Pills (Status, Priorität, Frist).
+// Farbtöne der Pills (Status, Priorität, Frist, Dringlichkeit).
 export const TONE_CLASSES = Object.freeze({
   neutral: 'bg-badge-idle-bg text-badge-idle',
   purple: 'bg-tone-purple-bg text-accent',
   teal: 'bg-tone-teal-bg text-tone-teal',
   orange: 'bg-tone-orange-bg text-tone-orange',
   red: 'bg-tone-red-bg text-tone-red',
+  green: 'bg-tone-green-bg text-tone-green',
 })
 
 // Gemeinsame Spalten für Kopfzeile und Zeilen der Aufgabentabelle (ab 768 px).

@@ -5,7 +5,7 @@ import TaskCard from './TaskCard'
 import TaskRow from './TaskRow'
 import { TASK_GRID_COLUMNS, TASK_TABLE_SPACING } from './taskStyles'
 
-const TRAILING_HEADERS = Object.freeze(['Frist', 'Status', 'Priorität'])
+const TRAILING_HEADERS = Object.freeze(['Frist', 'Status', 'Dringlichkeit'])
 
 /**
  * Weiße Karte mit den Aufgaben: offene nach Frist, erledigte am Ende.

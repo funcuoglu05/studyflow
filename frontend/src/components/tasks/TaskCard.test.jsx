@@ -12,6 +12,7 @@ const task = (overrides) => ({
   daysUntilDeadline: 1,
   status: 'in_progress',
   priority: 'high',
+  urgency: 'critical',
   moduleId: 'm1',
   module: { id: 'm1', name: 'Analysis' },
   ...overrides,
@@ -66,10 +67,18 @@ describe('TaskCard (Smartphone)', () => {
     expect(onStatusChange).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }), 'done')
   })
 
-  it('zeigt die Priorität als eigene Pill und keine Tabellenköpfe', () => {
+  it('zeigt die Dringlichkeit statt der Priorität als dritte Pill und keine Tabellenköpfe', () => {
     const [card] = renderCards([task()])
 
-    expect(within(card).getByText('Hoch')).toBeDefined()
-    expect(screen.queryByText('Priorität')).toBeNull()
+    expect(within(card).getByText('Kritisch').className).toContain('bg-tone-red-bg')
+    expect(within(card).queryByText('Hoch')).toBeNull()
+    expect(screen.queryByText('Dringlichkeit')).toBeNull()
+  })
+
+  it('zeigt bei erledigten Aufgaben einen neutralen Strich statt der Dringlichkeit', () => {
+    const [card] = renderCards([task({ status: 'done', urgency: null })])
+
+    expect(within(card).getByText('–').getAttribute('aria-hidden')).toBe('true')
+    expect(within(card).getByText('Keine Dringlichkeit (erledigt)')).toBeDefined()
   })
 })

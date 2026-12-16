@@ -81,6 +81,7 @@ describe('POST /api/tasks', () => {
       moduleId: analysis.id,
       module: { id: analysis.id, name: 'Analysis', code: 'MAT-101' },
       daysUntilDeadline: 4,
+      urgency: 'elevated',
       completedAt: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
@@ -332,6 +333,60 @@ describe('Nicht gefunden und fremde Aufgaben', () => {
     }
     expect((await ben.get('/api/tasks')).body.tasks).toEqual([])
     expect((await lea.get('/api/tasks')).body.tasks[0]).toMatchObject({ title: 'Übungsblatt 2', status: 'todo' })
+  })
+})
+
+describe('Dringlichkeit (urgency)', () => {
+  // Heute ist der 15.12.2026 (Berlin): 2026-12-17 = 2 Tage, 2026-12-19 = 4 Tage, 2026-12-24 = 9 Tage.
+  const urgencyOf = (res) => res.body.task.urgency
+
+  it('wird bei POST, PUT und PATCH status mitgeliefert und nicht gespeichert', async () => {
+    const created = await createTask(lea, validTask({ deadline: '2026-12-19', priority: 'medium' }))
+    expect(urgencyOf(created)).toBe('elevated')
+    const { id } = created.body.task
+
+    expect(urgencyOf(await lea.put(`/api/tasks/${id}`).send({ priority: 'high' }))).toBe('critical')
+    expect(urgencyOf(await lea.put(`/api/tasks/${id}`).send({ deadline: '2026-12-24' }))).toBe('elevated')
+    expect(urgencyOf(await lea.put(`/api/tasks/${id}`).send({ priority: 'low' }))).toBe('normal')
+    expect(urgencyOf(await lea.patch(`/api/tasks/${id}/status`).send({ status: 'done' }))).toBeNull()
+    expect(urgencyOf(await lea.patch(`/api/tasks/${id}/status`).send({ status: 'in_progress' }))).toBe('normal')
+    expect((await Task.findById(id).lean()).urgency).toBeUndefined()
+  })
+
+  it('wird bei jeder Antwort neu berechnet, wenn ein neuer Tag beginnt', async () => {
+    await createTask(lea, validTask({ deadline: '2026-12-18', priority: 'low' })) // 3 Tage
+    expect((await lea.get('/api/tasks')).body.tasks[0].urgency).toBe('elevated')
+
+    vi.setSystemTime(new Date('2026-12-15T23:30:00Z')) // in Berlin schon der 16.12. -> 2 Tage
+    expect((await lea.get('/api/tasks')).body.tasks[0].urgency).toBe('critical')
+  })
+
+  it.each([
+    ['GET /api/tasks', () => '/api/tasks'],
+    ['GET /api/modules/:id/tasks', () => `/api/modules/${analysis.id}/tasks`],
+  ])('%s sortiert kritisch, erhöht, normal, erledigt – je Stufe nach Frist', async (_route, pathOf) => {
+    const tasks = [
+      ['Normal', '2027-01-10', 'medium'],
+      ['Erhöht spät', '2026-12-24', 'high'],
+      ['Kritisch spät', '2026-12-19', 'high'],
+      ['Erledigt', '2026-12-10', 'high'],
+      ['Erhöht früh', '2026-12-19', 'low'],
+      ['Kritisch früh', '2026-12-17', 'low'],
+    ]
+    for (const [title, deadline, priority] of tasks) await createTask(lea, validTask({ title, deadline, priority }))
+    const done = (await lea.get('/api/tasks')).body.tasks.find(({ title }) => title === 'Erledigt')
+    await lea.patch(`/api/tasks/${done.id}/status`).send({ status: 'done' })
+
+    const res = await lea.get(pathOf())
+
+    expect(res.body.tasks.map(({ title, urgency }) => [title, urgency])).toEqual([
+      ['Kritisch früh', 'critical'],
+      ['Kritisch spät', 'critical'],
+      ['Erhöht früh', 'elevated'],
+      ['Erhöht spät', 'elevated'],
+      ['Normal', 'normal'],
+      ['Erledigt', null],
+    ])
   })
 })
 

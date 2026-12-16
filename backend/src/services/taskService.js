@@ -5,6 +5,7 @@ import { Task } from '../models/Task.js'
 import { daysUntil, formatCalendarDate, parseCalendarDate } from '../utils/calendarDate.js'
 import { httpError } from '../utils/httpError.js'
 import { assertOwnModule as assertModuleExists } from './moduleService.js'
+import { calculateUrgency, sortByUrgency } from './urgencyService.js'
 import { isEmptyValue } from '../validators/moduleValidators.js'
 
 // Der Status ändert sich nur über changeTaskStatus, nie über Anlegen oder Bearbeiten.
@@ -18,7 +19,7 @@ const moduleNotFound = () =>
   })
 
 const isObjectId = (id) => mongoose.isObjectIdOrHexString(id)
-// Nach Frist; bei gleicher Frist in Anlagereihenfolge.
+// Vorsortierung nach Frist und Anlage; sortByUrgency ordnet danach stabil nach Stufe.
 const DEADLINE_ORDER = { deadline: 1, createdAt: 1, _id: 1 }
 
 /** Name und Kürzel der Module zu den Aufgaben; gelöschte Module fehlen in der Map. */
@@ -30,6 +31,7 @@ async function modulesById(userId, tasks) {
 
 function toResponse(task, modules) {
   const moduleId = task.moduleId.toString()
+  const daysUntilDeadline = daysUntil(task.deadline, DEADLINE_TIME_ZONE)
   return {
     id: task._id.toString(),
     title: task.title,
@@ -39,7 +41,9 @@ function toResponse(task, modules) {
     status: task.status,
     moduleId,
     module: modules.get(moduleId) ?? null, // null, wenn das Modul inzwischen gelöscht ist
-    daysUntilDeadline: daysUntil(task.deadline, DEADLINE_TIME_ZONE),
+    daysUntilDeadline,
+    // Bei jeder Antwort neu berechnet, nie gespeichert: hängt vom heutigen Tag ab.
+    urgency: calculateUrgency({ status: task.status, priority: task.priority, daysUntilDeadline }),
     completedAt: task.completedAt,
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
@@ -86,7 +90,7 @@ async function updateOwnTask(userId, taskId, update) {
 
 async function findOwnTasks(userId, filter = {}) {
   const tasks = await Task.find({ ...filter, userId }).sort(DEADLINE_ORDER)
-  return toResponses(userId, tasks)
+  return sortByUrgency(await toResponses(userId, tasks))
 }
 
 export function listTasks(userId) {

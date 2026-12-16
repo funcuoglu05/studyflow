@@ -39,14 +39,16 @@ function makeTask(overrides) {
     moduleId: ANALYSIS.id,
     module: ANALYSIS,
     daysUntilDeadline: 4,
+    urgency: 'elevated', // berechnet das Backend; hier wie es zu Frist und Priorität passt
     completedAt: null,
     ...overrides,
   }
 }
 
 const SHEET = makeTask()
-const OVERDUE = makeTask({ id: 't2', title: 'Protokoll', deadline: '2026-12-10', daysUntilDeadline: -5, priority: 'high', status: 'in_progress', moduleId: STATISTICS.id, module: STATISTICS })
-const DONE = makeTask({ id: 't3', title: 'Referat', deadline: '2026-12-01', daysUntilDeadline: -14, status: 'done' })
+const OVERDUE = makeTask({ id: 't2', title: 'Protokoll', deadline: '2026-12-10', daysUntilDeadline: -5, urgency: 'critical', priority: 'high', status: 'in_progress', moduleId: STATISTICS.id, module: STATISTICS })
+const DONE = makeTask({ id: 't3', title: 'Referat', deadline: '2026-12-01', daysUntilDeadline: -14, urgency: null, status: 'done' })
+const LATER = makeTask({ id: 't4', title: 'Hausarbeit', deadline: '2027-02-01', daysUntilDeadline: 47, urgency: 'normal', priority: 'low' })
 
 function mockApi({ tasks = [SHEET], modules = [ANALYSIS, STATISTICS] } = {}) {
   tasksService.listTasks.mockResolvedValue(tasks)
@@ -80,7 +82,7 @@ describe('Aufgabenübersicht', () => {
 
   afterEach(cleanup)
 
-  it('zeigt Titel, Modul, Frist, Status und Priorität; erledigte Aufgaben am Ende', async () => {
+  it('zeigt Titel, Modul, Frist, Status und Dringlichkeit; erledigte Aufgaben am Ende', async () => {
     renderTasksPage({ tasks: [DONE, SHEET, OVERDUE] })
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Alle Aufgaben' })).toBeDefined()
@@ -90,15 +92,35 @@ describe('Aufgabenübersicht', () => {
     expect(within(overdue).getByText('Statistik')).toBeDefined()
     expect(within(overdue).getByText('Do, 10.12. (überfällig)')).toBeDefined()
     expect(within(overdue).getByRole('button', { name: /Status von „Protokoll“: In Progress/ })).toBeDefined()
-    expect(within(overdue).getByText('Hoch')).toBeDefined()
+    expect(within(overdue).getByText('Kritisch')).toBeDefined()
 
     expect(within(sheet).getByText('Analysis')).toBeDefined()
     expect(within(sheet).getByText('Sa, 19.12. (in 4 Tagen)')).toBeDefined()
-    expect(within(sheet).getByText('Mittel')).toBeDefined()
+    expect(within(sheet).getByText('Erhöht')).toBeDefined()
 
     expect(within(done).getByText('Di, 01.12.')).toBeDefined()
     expect(within(done).getByRole('button', { name: /Status von „Referat“: Done/ })).toBeDefined()
+    expect(within(done).getByText('–')).toBeDefined()
+    expect(within(done).getByText('Keine Dringlichkeit (erledigt)')).toBeDefined()
+    expect(screen.queryByText('Priorität')).toBeNull()
+    expect(screen.getByText('Dringlichkeit')).toBeDefined()
     await waitFor(() => expect(document.title).toBe(TASKS_TITLE))
+  })
+
+  it('zeigt die drei Stufen farbig mit Icon und als Text für Screenreader, sortiert nach Dringlichkeit', async () => {
+    renderTasksPage({ tasks: [LATER, DONE, SHEET, OVERDUE] })
+
+    const [critical, elevated, normal, done] = await rows()
+    expect(critical.textContent).toContain('Protokoll')
+    expect(elevated.textContent).toContain('Übungsblatt 2')
+    expect(normal.textContent).toContain('Hausarbeit')
+    expect(done.textContent).toContain('Referat')
+    for (const [row, label, tone] of [[critical, 'Kritisch', 'red'], [elevated, 'Erhöht', 'orange'], [normal, 'Normal', 'green']]) {
+      const badge = within(row).getByText(label)
+      expect(badge.className).toContain(`bg-tone-${tone}-bg`)
+      expect(badge.querySelector('svg')).not.toBeNull()
+      expect(badge.textContent).toBe(`Dringlichkeit: ${label}`)
+    }
   })
 
   it('ist über die Navigation erreichbar statt "Folgt in Kürze"', async () => {
@@ -215,10 +237,10 @@ describe('Aufgabenübersicht', () => {
     })
   })
 
-  it('bearbeitet eine Aufgabe und zeigt neue Frist und Priorität ohne Neuladen', async () => {
+  it('bearbeitet eine Aufgabe und zeigt neue Frist und Dringlichkeit ohne Neuladen', async () => {
     renderTasksPage({ tasks: [SHEET, OVERDUE] })
     tasksService.updateTask.mockImplementation(async (id, payload) =>
-      makeTask({ id, ...payload, daysUntilDeadline: 2 }),
+      makeTask({ id, ...payload, daysUntilDeadline: 2, urgency: 'critical' }),
     )
     const [, sheet] = await rows()
     fireEvent.click(within(sheet).getByRole('button', { name: 'Aufgabe „Übungsblatt 2“ bearbeiten' }))
@@ -237,7 +259,25 @@ describe('Aufgabenübersicht', () => {
     const [first, second] = await rows()
     expect(first.textContent).toContain('Protokoll')
     expect(within(second).getByText('Di, 20.01. (in 2 Tagen)')).toBeDefined()
-    expect(within(second).getByText('Hoch')).toBeDefined()
+    expect(within(second).getByText('Kritisch')).toBeDefined()
+    expect(tasksService.listTasks).toHaveBeenCalledTimes(1)
+  })
+
+  it('ordnet nach Änderung der Priorität sofort neu ein', async () => {
+    renderTasksPage({ tasks: [SHEET, LATER] })
+    tasksService.updateTask.mockImplementation(async (id, payload) => ({ ...LATER, ...payload, urgency: 'critical' }))
+    expect((await rows())[1].textContent).toContain('Hausarbeit')
+
+    fireEvent.click(within((await rows())[1]).getByRole('button', { name: 'Aufgabe „Hausarbeit“ bearbeiten' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Aufgabe bearbeiten' }))
+    fireEvent.click(dialog.getByRole('radio', { name: 'Hoch' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Speichern' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const [first, second] = await rows()
+    expect(first.textContent).toContain('Hausarbeit')
+    expect(within(first).getByText('Kritisch')).toBeDefined()
+    expect(second.textContent).toContain('Übungsblatt 2')
     expect(tasksService.listTasks).toHaveBeenCalledTimes(1)
   })
 
@@ -251,6 +291,21 @@ describe('Aufgabenübersicht', () => {
 
     expect(await within(sheet).findByRole('button', { name: /Status von „Übungsblatt 2“: Done/ })).toBeDefined()
     expect(tasksService.changeTaskStatus).toHaveBeenCalledWith(SHEET.id, 'done')
+  })
+
+  it('verschiebt eine erledigte Aufgabe sofort ans Ende und zeigt "–" statt der Dringlichkeit', async () => {
+    renderTasksPage({ tasks: [OVERDUE, SHEET] })
+    tasksService.changeTaskStatus.mockImplementation(async (id, status) => ({ ...OVERDUE, status, urgency: null }))
+    const [overdue] = await rows()
+
+    fireEvent.click(within(overdue).getByRole('button', { name: /Status von „Protokoll“/ }))
+    fireEvent.click(within(overdue).getByRole('menuitemradio', { name: 'Done' }))
+
+    await waitFor(async () => expect((await rows())[1].textContent).toContain('Protokoll'))
+    const [first, second] = await rows()
+    expect(first.textContent).toContain('Übungsblatt 2')
+    expect(within(second).getByText('Keine Dringlichkeit (erledigt)')).toBeDefined()
+    expect(within(second).queryByText('Kritisch')).toBeNull()
   })
 
   it('löscht eine Aufgabe erst nach Bestätigung', async () => {
