@@ -3,12 +3,12 @@ import { useForm } from './useForm'
 import { needsPastDeadlineConfirm, toTaskFormValues, toTaskPayload, validateTask } from '../utils/taskForm'
 
 /**
- * Formular für "Neue Aufgabe" (ohne task) und "Aufgabe bearbeiten" (vorausgefüllt).
+ * Formular für "Neue Aufgabe" (ohne task, optional mit defaultModuleId) und "Aufgabe bearbeiten" (vorausgefüllt).
  * Liegt die Frist in der Vergangenheit, fragt das erste Absenden erst nach (confirmingPastDeadline).
  */
-export function useTaskForm({ task, onSubmit, onSuccess }) {
+export function useTaskForm({ task, defaultModuleId, onSubmit, onSuccess }) {
   const form = useForm({
-    initialValues: toTaskFormValues(task),
+    initialValues: toTaskFormValues(task, defaultModuleId),
     validate: validateTask,
     submit: (values) => onSubmit(toTaskPayload(values)),
     onSuccess,

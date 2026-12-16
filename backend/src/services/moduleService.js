@@ -93,6 +93,11 @@ export async function createModule(userId, body) {
   return toResponse(userId, module)
 }
 
+/** Wirft 404, wenn das Modul nicht existiert, fremd ist oder die ID ungültig ist. */
+export async function assertOwnModule(userId, moduleId) {
+  if (!(await Module.exists(ownModuleFilter(userId, moduleId)))) throw notFound()
+}
+
 export async function getModule(userId, moduleId) {
   const module = await Module.findOne(ownModuleFilter(userId, moduleId))
   if (!module) throw notFound()

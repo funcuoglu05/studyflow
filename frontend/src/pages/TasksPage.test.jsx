@@ -5,13 +5,14 @@ import App from '../App'
 import { getMe } from '../api/authService'
 import { listModules } from '../api/modulesService'
 import * as tasksService from '../api/tasksService'
-import { PATHS } from '../routes/paths'
+import { moduleTasksPath, PATHS } from '../routes/paths'
 import { TASKS_TITLE } from './TasksPage'
 
 vi.mock('../api/authService', () => ({ getMe: vi.fn() }))
 vi.mock('../api/modulesService', () => ({ listModules: vi.fn() }))
 vi.mock('../api/tasksService', () => ({
   listTasks: vi.fn(),
+  listModuleTasks: vi.fn(),
   createTask: vi.fn(),
   updateTask: vi.fn(),
   changeTaskStatus: vi.fn(),
@@ -52,8 +53,8 @@ function mockApi({ tasks = [SHEET], modules = [ANALYSIS, STATISTICS] } = {}) {
   listModules.mockResolvedValue(modules)
 }
 
-function renderApp() {
-  window.history.pushState({}, '', PATHS.TASKS)
+function renderApp(path = PATHS.TASKS) {
+  window.history.pushState({}, '', path)
   return render(<App />)
 }
 
@@ -274,5 +275,104 @@ describe('Aufgabenübersicht', () => {
     const remaining = await rows()
     expect(remaining).toHaveLength(1)
     expect(remaining[0].textContent).toContain('Protokoll')
+  })
+
+  describe('Modulansicht (/tasks?modul=<id>)', () => {
+    function renderModuleView({ moduleTasks = [SHEET], moduleId = ANALYSIS.id, ...data } = {}) {
+      mockApi(data)
+      tasksService.listModuleTasks.mockResolvedValue(moduleTasks)
+      return renderApp(moduleTasksPath(moduleId))
+    }
+    const moduleFilter = () => screen.findByRole('combobox', { name: 'Nach Modul filtern' })
+    const selectedOption = async () => {
+      const filter = await moduleFilter()
+      return filter.options[filter.selectedIndex].textContent
+    }
+
+    it('zeigt nur die Aufgaben des Moduls (über die Modul-Route), Modulfilter steht auf dem Modul', async () => {
+      renderModuleView()
+
+      const [sheet] = await rows()
+      expect(sheet.textContent).toContain('Übungsblatt 2')
+      expect(await rows()).toHaveLength(1)
+      expect(await selectedOption()).toBe('Analysis')
+      expect(tasksService.listModuleTasks).toHaveBeenCalledWith(ANALYSIS.id)
+      expect(tasksService.listTasks).not.toHaveBeenCalled()
+    })
+
+    it('bietet "Modul: alle" und alle eigenen Module an', async () => {
+      renderTasksPage()
+
+      const options = [...(await moduleFilter()).options].map((option) => option.textContent)
+      expect(options).toEqual(['Modul: alle', 'Analysis', 'Statistik'])
+      expect(await selectedOption()).toBe('Modul: alle')
+    })
+
+    it('wechselt per Auswahl die URL und die Aufgaben; die Zurück-Taste stellt den Filter wieder her', async () => {
+      renderModuleView({ tasks: [SHEET, OVERDUE] })
+      tasksService.listModuleTasks.mockImplementation(async (id) => (id === STATISTICS.id ? [OVERDUE] : [SHEET]))
+      expect(await rows()).toHaveLength(1)
+
+      fireEvent.change(await moduleFilter(), { target: { value: '' } })
+      await waitFor(() => expect(window.location.search).toBe(''))
+      expect(await rows()).toHaveLength(2)
+      expect(await selectedOption()).toBe('Modul: alle')
+
+      fireEvent.change(await moduleFilter(), { target: { value: STATISTICS.id } })
+      await waitFor(() => expect(window.location.search).toBe(`?modul=${STATISTICS.id}`))
+      await waitFor(async () => expect((await rows())[0].textContent).toContain('Protokoll'))
+      expect(await rows()).toHaveLength(1)
+
+      window.history.back()
+      await waitFor(() => expect(window.location.search).toBe(''))
+      await waitFor(async () => expect(await rows()).toHaveLength(2))
+      expect(await selectedOption()).toBe('Modul: alle')
+    })
+
+    it('wählt im Dialog "Neue Aufgabe" das Modul vor', async () => {
+      renderModuleView()
+      await moduleFilter()
+
+      const dialog = await openCreateDialog()
+
+      expect(dialog.getByLabelText(/Modul/).value).toBe(ANALYSIS.id)
+    })
+
+    it('zeigt den leeren Zustand des Moduls mit Button "Neue Aufgabe"', async () => {
+      renderModuleView({ moduleTasks: [] })
+
+      expect(await screen.findByText('Für dieses Modul gibt es noch keine Aufgaben.')).toBeDefined()
+      await moduleFilter()
+      expect(screen.getAllByRole('button', { name: 'Neue Aufgabe' })).toHaveLength(1)
+      const dialog = await openCreateDialog()
+      expect(dialog.getByLabelText(/Modul/).value).toBe(ANALYSIS.id)
+    })
+
+    it('blendet eine Aufgabe aus, die einem anderen Modul zugeordnet wird', async () => {
+      renderModuleView()
+      tasksService.updateTask.mockImplementation(async (id, payload) =>
+        makeTask({ id, ...payload, module: STATISTICS }),
+      )
+      fireEvent.click(within((await rows())[0]).getByRole('button', { name: 'Aufgabe „Übungsblatt 2“ bearbeiten' }))
+      const dialog = within(await screen.findByRole('dialog', { name: 'Aufgabe bearbeiten' }))
+
+      change(dialog, /Modul/, STATISTICS.id)
+      fireEvent.click(dialog.getByRole('button', { name: 'Speichern' }))
+
+      expect(await screen.findByText('Für dieses Modul gibt es noch keine Aufgaben.')).toBeDefined()
+    })
+
+    it.each([
+      ['unbekanntes', 'unbekannt'],
+      ['fremdes (nicht in der eigenen Modulliste)', '507f1f77bcf86cd799439011'],
+    ])('meldet ein %s Modul mit Link zur Modulübersicht', async (_kind, moduleId) => {
+      renderModuleView({ moduleId })
+
+      expect(await screen.findByRole('heading', { name: 'Modul nicht gefunden' })).toBeDefined()
+      expect(screen.getByRole('link', { name: 'Zur Modulübersicht' }).getAttribute('href')).toBe(PATHS.MODULES)
+      expect(screen.queryByRole('region', { name: 'Aufgaben' })).toBeNull()
+      expect(screen.queryByText('Erneut versuchen')).toBeNull()
+      expect(tasksService.listModuleTasks).not.toHaveBeenCalled()
+    })
   })
 })

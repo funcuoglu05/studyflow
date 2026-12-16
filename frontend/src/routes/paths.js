@@ -12,3 +12,9 @@ export const PATHS = Object.freeze({
   RESET_PASSWORD: '/reset-password',
   RESET_PASSWORD_SUCCESS: '/reset-password/success',
 })
+
+// Aufgabenübersicht eines Moduls: /tasks?modul=<id>
+export const TASKS_MODULE_PARAM = 'modul'
+
+export const moduleTasksPath = (moduleId) =>
+  `${PATHS.TASKS}?${new URLSearchParams({ [TASKS_MODULE_PARAM]: moduleId })}`

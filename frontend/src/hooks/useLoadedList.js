@@ -9,6 +9,15 @@ export function useLoadedList(load) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [reloadCount, setReloadCount] = useState(0)
+  const [loadedWith, setLoadedWith] = useState(() => load)
+
+  // Neue Quelle (z. B. anderer Filter): sofort Ladezustand statt kurz der alten Liste.
+  if (loadedWith !== load) {
+    setLoadedWith(() => load)
+    setItems([])
+    setLoading(true)
+    setError(null)
+  }
 
   useEffect(() => {
     let active = true

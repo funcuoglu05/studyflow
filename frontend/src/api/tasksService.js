@@ -8,6 +8,11 @@ export async function listTasks() {
   return data.tasks
 }
 
+export async function listModuleTasks(moduleId) {
+  const data = await request(`/modules/${encodeURIComponent(moduleId)}/tasks`)
+  return data.tasks
+}
+
 export async function createTask(payload) {
   const data = await request(TASKS_PATH, { method: 'POST', body: payload })
   return data.task

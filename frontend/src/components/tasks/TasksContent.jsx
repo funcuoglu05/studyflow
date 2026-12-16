@@ -4,16 +4,13 @@ import EmptyState from '../ui/EmptyState'
 import FormAlert from '../ui/FormAlert'
 import AddTaskButton from './AddTaskButton'
 import TaskList from './TaskList'
+import TasksLoading from './TasksLoading'
+
+const DEFAULT_EMPTY_TEXT = 'Lege deine erste Aufgabe an und behalte deine Abgabefristen im Blick.'
 
 /** Je nach Zustand: Laden, Fehler mit "Erneut versuchen", leerer Zustand oder Liste. */
-export default function TasksContent({ tasks, loading, error, onRetry, onAdd, ...listHandlers }) {
-  if (loading) {
-    return (
-      <p role="status" className="mt-10 text-center text-lg text-ink-muted">
-        Aufgaben werden geladen…
-      </p>
-    )
-  }
+export default function TasksContent({ tasks, loading, error, onRetry, onAdd, emptyText = DEFAULT_EMPTY_TEXT, ...listHandlers }) {
+  if (loading) return <TasksLoading />
 
   if (error) {
     return (
@@ -31,7 +28,7 @@ export default function TasksContent({ tasks, loading, error, onRetry, onAdd, ..
       <EmptyState
         icon={ListChecks}
         title="Noch keine Aufgaben"
-        text="Lege deine erste Aufgabe an und behalte deine Abgabefristen im Blick."
+        text={emptyText}
         action={<AddTaskButton onClick={onAdd} />}
       />
     )

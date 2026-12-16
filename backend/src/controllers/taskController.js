@@ -5,6 +5,11 @@ export async function listTasks(req, res) {
   res.json({ tasks })
 }
 
+export async function listModuleTasks(req, res) {
+  const tasks = await taskService.listModuleTasks(req.user._id, req.params.id)
+  res.json({ tasks })
+}
+
 export async function createTask(req, res) {
   const task = await taskService.createTask(req.user._id, req.body)
   res.status(201).json({ task })
