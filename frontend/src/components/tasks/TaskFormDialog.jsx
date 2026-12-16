@@ -13,9 +13,9 @@ import PriorityPicker from './PriorityPicker'
 
 const toModuleOptions = (modules) => modules.map(({ id, name }) => ({ value: id, label: name }))
 
-/** "Neue Aufgabe" ohne `task`, "Aufgabe bearbeiten" mit `task` (vorausgefüllt). */
-export default function TaskFormDialog({ task, modules, modulesLoading, onSubmit, onClose }) {
-  const form = useTaskForm({ task, onSubmit, onSuccess: onClose })
+/** "Neue Aufgabe" ohne `task` (Modul optional über `defaultModuleId` vorausgewählt), "Aufgabe bearbeiten" mit `task`. */
+export default function TaskFormDialog({ task, defaultModuleId, modules, modulesLoading, onSubmit, onClose }) {
+  const form = useTaskForm({ task, defaultModuleId, onSubmit, onSuccess: onClose })
   const { values, fieldErrors, formError, submitting, handleChange, handleSubmit, confirmingPastDeadline } = form
   const hasNoModules = !modulesLoading && modules.length === 0
 

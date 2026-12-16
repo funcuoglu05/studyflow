@@ -4,6 +4,7 @@ import { Module } from '../models/Module.js'
 import { Task } from '../models/Task.js'
 import { daysUntil, formatCalendarDate, parseCalendarDate } from '../utils/calendarDate.js'
 import { httpError } from '../utils/httpError.js'
+import { assertOwnModule as assertModuleExists } from './moduleService.js'
 import { isEmptyValue } from '../validators/moduleValidators.js'
 
 // Der Status ändert sich nur über changeTaskStatus, nie über Anlegen oder Bearbeiten.
@@ -17,6 +18,8 @@ const moduleNotFound = () =>
   })
 
 const isObjectId = (id) => mongoose.isObjectIdOrHexString(id)
+// Nach Frist; bei gleicher Frist in Anlagereihenfolge.
+const DEADLINE_ORDER = { deadline: 1, createdAt: 1, _id: 1 }
 
 /** Name und Kürzel der Module zu den Aufgaben; gelöschte Module fehlen in der Map. */
 async function modulesById(userId, tasks) {
@@ -81,9 +84,19 @@ async function updateOwnTask(userId, taskId, update) {
   return toSingleResponse(userId, task)
 }
 
-export async function listTasks(userId) {
-  const tasks = await Task.find({ userId }).sort({ deadline: 1, createdAt: 1, _id: 1 })
+async function findOwnTasks(userId, filter = {}) {
+  const tasks = await Task.find({ ...filter, userId }).sort(DEADLINE_ORDER)
   return toResponses(userId, tasks)
+}
+
+export function listTasks(userId) {
+  return findOwnTasks(userId)
+}
+
+/** Aufgaben eines eigenen Moduls; fremde, gelöschte und ungültige Modul-IDs -> 404 wie GET /api/modules/:id. */
+export async function listModuleTasks(userId, moduleId) {
+  await assertModuleExists(userId, moduleId)
+  return findOwnTasks(userId, { moduleId })
 }
 
 export async function createTask(userId, body) {

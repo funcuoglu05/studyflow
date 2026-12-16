@@ -41,11 +41,17 @@ export function validateTask({ title, moduleId, deadline, priority, description 
   return Object.fromEntries(Object.entries(checks).filter(([, message]) => message))
 }
 
-/** Aufgabe aus der API -> Formularwerte; ohne Aufgabe ein leeres Formular. Gelöschtes Modul -> leere Auswahl. */
-export function toTaskFormValues(task) {
+/** Bearbeiten: Modul der Aufgabe (gelöschtes Modul -> leere Auswahl); Anlegen: das vorausgewählte Modul. */
+function initialModuleId(task, defaultModuleId) {
+  if (!task) return defaultModuleId
+  return task.module ? task.moduleId : ''
+}
+
+/** Aufgabe aus der API -> Formularwerte; ohne Aufgabe ein leeres Formular (optional mit vorausgewähltem Modul). */
+export function toTaskFormValues(task, defaultModuleId = '') {
   return {
     title: task?.title ?? '',
-    moduleId: task?.module ? task.moduleId : '',
+    moduleId: initialModuleId(task, defaultModuleId),
     deadline: task?.deadline ?? '',
     priority: task?.priority ?? DEFAULT_TASK_PRIORITY,
     description: task?.description ?? '',

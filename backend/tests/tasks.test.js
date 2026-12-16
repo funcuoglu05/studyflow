@@ -53,6 +53,7 @@ afterEach(() => {
 describe('Anmeldung erforderlich', () => {
   it.each([
     ['get', '/api/tasks'],
+    ['get', `/api/modules/${UNKNOWN_ID}/tasks`],
     ['post', '/api/tasks'],
     ['put', `/api/tasks/${UNKNOWN_ID}`],
     ['patch', `/api/tasks/${UNKNOWN_ID}/status`],
@@ -160,6 +161,54 @@ describe('GET /api/tasks', () => {
     await Module.deleteOne({ _id: analysis.id }) // direkt in der DB, ohne die Aufgaben mitzulöschen
 
     expect((await lea.get('/api/tasks')).body.tasks[0]).toMatchObject({ moduleId: analysis.id, module: null })
+  })
+})
+
+describe('GET /api/modules/:id/tasks', () => {
+  const titles = (res) => res.body.tasks.map(({ title }) => title)
+
+  it('liefert genau die Aufgaben des Moduls, sortiert nach Frist', async () => {
+    const statistics = await createModule(lea, 'Statistik')
+    await createTask(lea, validTask({ title: 'Später', deadline: '2027-01-10' }))
+    await createTask(lea, validTask({ title: 'Andere', moduleId: statistics.id, deadline: '2026-12-12' }))
+    await createTask(lea, validTask({ title: 'Bald', deadline: '2026-12-16' }))
+
+    const res = await lea.get(`/api/modules/${analysis.id}/tasks`)
+
+    expect(res.status).toBe(200)
+    expect(titles(res)).toEqual(['Bald', 'Später'])
+    expect(res.body.tasks[0]).toMatchObject({ moduleId: analysis.id, module: { id: analysis.id, name: 'Analysis' } })
+    expect(titles(await lea.get(`/api/modules/${statistics.id}/tasks`))).toEqual(['Andere'])
+  })
+
+  it('liefert für ein Modul ohne Aufgaben eine leere Liste', async () => {
+    await createTask(lea, validTask())
+    const statistics = await createModule(lea, 'Statistik')
+
+    const res = await lea.get(`/api/modules/${statistics.id}/tasks`)
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ tasks: [] })
+  })
+
+  it.each([
+    ['fremdes', async () => (await createModule(await signedInAgent(BEN), 'Physik')).id],
+    ['unbekanntes', async () => UNKNOWN_ID],
+    ['ungültiges', async () => 'keine-id'],
+  ])('%s Modul -> 404 wie bei GET /api/modules/:id', async (_kind, moduleIdOf) => {
+    const moduleId = await moduleIdOf()
+
+    const res = await lea.get(`/api/modules/${moduleId}/tasks`)
+
+    expect(res.status).toBe(404)
+    expect(res.body).toEqual({ error: { code: 'NOT_FOUND', message: 'Das Modul wurde nicht gefunden.' } })
+  })
+
+  it('zeigt Ben keine Aufgaben aus Leas Modul', async () => {
+    await createTask(lea, validTask())
+    const ben = await signedInAgent(BEN)
+
+    expect((await ben.get(`/api/modules/${analysis.id}/tasks`)).status).toBe(404)
   })
 })
 

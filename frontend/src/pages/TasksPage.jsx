@@ -1,79 +1,45 @@
-import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/layout/PageHeader'
-import AddTaskButton from '../components/tasks/AddTaskButton'
-import TaskFormDialog from '../components/tasks/TaskFormDialog'
-import TasksContent from '../components/tasks/TasksContent'
-import ConfirmDialog from '../components/ui/ConfirmDialog'
-import FormAlert from '../components/ui/FormAlert'
+import ModuleNotFound from '../components/tasks/ModuleNotFound'
+import TaskOverview, { TASKS_HEADING } from '../components/tasks/TaskOverview'
+import TasksLoading from '../components/tasks/TasksLoading'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useModules } from '../hooks/useModules'
-import { useTasks } from '../hooks/useTasks'
+import { TASKS_MODULE_PARAM } from '../routes/paths'
 
 export const TASKS_TITLE = 'Aufgaben – StudyFlow'
 
+/** Alle Aufgaben oder mit ?modul=<id> nur die Aufgaben eines eigenen Moduls. */
 export default function TasksPage() {
   useDocumentTitle(TASKS_TITLE)
-  const { tasks, loading, error, reload, createTask, updateTask, changeTaskStatus, deleteTask } = useTasks()
-  const { modules, loading: modulesLoading } = useModules()
-  // null | { type: 'create' } | { type: 'edit' | 'delete', task }
-  const [dialog, setDialog] = useState(null)
-  const [statusError, setStatusError] = useState(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const moduleId = searchParams.get(TASKS_MODULE_PARAM)
+  const { modules, loading: modulesLoading, error: modulesError } = useModules()
 
-  const openCreate = () => setDialog({ type: 'create' })
-  const openEdit = (task) => setDialog({ type: 'edit', task })
-  const openDelete = (task) => setDialog({ type: 'delete', task })
-  const closeDialog = () => setDialog(null)
+  const filterModule = moduleId ? (modules.find((module) => module.id === moduleId) ?? null) : null
+  // Nur sicher, wenn die Modulliste geladen ist; sonst meldet der Server das unbekannte Modul.
+  const moduleNotFound = Boolean(moduleId) && !modulesLoading && !modulesError && !filterModule
 
-  async function handleStatusChange(task, status) {
-    setStatusError(null)
-    try {
-      await changeTaskStatus(task.id, status)
-    } catch (changeError) {
-      setStatusError(changeError.message)
-    }
+  // Modulansicht erst mit geladener Modulliste: sonst blitzt bei unbekanntem Modul der Ladefehler auf.
+  if (moduleId && (modulesLoading || moduleNotFound)) {
+    return (
+      <>
+        <PageHeader title={TASKS_HEADING} />
+        {modulesLoading ? <TasksLoading /> : <ModuleNotFound />}
+      </>
+    )
   }
 
-  // Im leeren Zustand trägt die Hinweisfläche den Button; kein zweiter in der Kopfzeile.
-  const isEmpty = !loading && !error && tasks.length === 0
-  const formDialogProps = { modules, modulesLoading, onClose: closeDialog }
+  // Jede Auswahl ist ein eigener Verlaufseintrag: Die Zurück-Taste stellt den vorigen Filter wieder her.
+  const selectModule = (id) => setSearchParams(id ? { [TASKS_MODULE_PARAM]: id } : {})
 
   return (
-    <>
-      <PageHeader title="Alle Aufgaben" action={!isEmpty && <AddTaskButton onClick={openCreate} />} />
-      {statusError && (
-        <div className="mt-4">
-          <FormAlert message={statusError} />
-        </div>
-      )}
-      <TasksContent
-        tasks={tasks}
-        loading={loading}
-        error={error}
-        onRetry={reload}
-        onAdd={openCreate}
-        onEdit={openEdit}
-        onDelete={openDelete}
-        onStatusChange={handleStatusChange}
-      />
-
-      {dialog?.type === 'create' && <TaskFormDialog {...formDialogProps} onSubmit={createTask} />}
-      {dialog?.type === 'edit' && (
-        <TaskFormDialog
-          {...formDialogProps}
-          task={dialog.task}
-          onSubmit={(payload) => updateTask(dialog.task.id, payload)}
-        />
-      )}
-      {dialog?.type === 'delete' && (
-        <ConfirmDialog
-          title="Aufgabe löschen?"
-          message={`„${dialog.task.title}“ wird dauerhaft gelöscht.`}
-          confirmLabel="Löschen"
-          pendingLabel="Wird gelöscht…"
-          onConfirm={() => deleteTask(dialog.task.id)}
-          onClose={closeDialog}
-        />
-      )}
-    </>
+    <TaskOverview
+      moduleId={moduleId}
+      filterModule={filterModule}
+      modules={modules}
+      modulesLoading={modulesLoading}
+      onModuleChange={selectModule}
+    />
   )
 }
