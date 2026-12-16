@@ -12,7 +12,7 @@ export function useDropdownMenu() {
   useEffect(() => {
     if (!open) return undefined
 
-    containerRef.current?.querySelector('[role="menuitem"]')?.focus()
+    containerRef.current?.querySelector('[role^="menuitem"]')?.focus()
 
     function handlePointerDown(event) {
       if (!containerRef.current?.contains(event.target)) setOpen(false)

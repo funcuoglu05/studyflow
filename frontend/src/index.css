@@ -33,6 +33,12 @@
   --color-badge-idle: #5d576b;
   --color-badge-idle-bg: #ebe8f0;
 
+  /* Aufgaben: Status- und Prioritäts-Pills */
+  --color-tone-orange: #c25e0a;
+  --color-tone-orange-bg: #fdebd8;
+  --color-tone-red: #c8283a;
+  --color-tone-red-bg: #fbe2e5;
+
   --color-bg-from: #f3eeff;
   --color-bg-to: #e6f0ff;
   --color-wave-purple: #c9b2f5;

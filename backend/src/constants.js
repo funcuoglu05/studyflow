@@ -23,6 +23,18 @@ export const MODULE_LIMITS = Object.freeze({
   creditsStep: 0.5,
 })
 
+export const TASK_LIMITS = Object.freeze({
+  titleMaxLength: 100,
+  descriptionMaxLength: 2000,
+})
+export const TASK_PRIORITIES = Object.freeze(['low', 'medium', 'high'])
+export const TASK_STATUSES = Object.freeze(['todo', 'in_progress', 'done'])
+export const DEFAULT_TASK_PRIORITY = 'medium'
+export const INITIAL_TASK_STATUS = 'todo'
+export const DONE_TASK_STATUS = 'done'
+// Fristen sind Kalendertage; "heute" richtet sich nach dieser Zeitzone.
+export const DEADLINE_TIME_ZONE = 'Europe/Berlin'
+
 export const ERROR_CODES = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   EMAIL_TAKEN: 'EMAIL_TAKEN',

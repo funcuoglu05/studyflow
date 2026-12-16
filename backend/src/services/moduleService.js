@@ -1,8 +1,9 @@
 import mongoose from 'mongoose'
 import { Module } from '../models/Module.js'
+import { Task } from '../models/Task.js'
 import { httpError } from '../utils/httpError.js'
 import { isEmptyValue } from '../validators/moduleValidators.js'
-import { ERROR_CODES } from '../constants.js'
+import { DONE_TASK_STATUS, ERROR_CODES } from '../constants.js'
 import { classifyModuleWithAi } from './aiClassificationService.js'
 import { recordCategoryMiss } from './categoryMissService.js'
 import { classifyModule, isCategoryMiss } from './moduleClassificationService.js'
@@ -15,9 +16,29 @@ const CLASSIFICATION_SOURCE_FIELDS = ['name', 'code']
 const notFound = () =>
   httpError(404, ERROR_CODES.NOT_FOUND, 'Das Modul wurde nicht gefunden.')
 
-function toResponse(module) {
-  // TODO(Aufgaben-Ticket): offene Aufgaben des Moduls echt zählen, sobald es Aufgaben gibt.
-  return { ...module.toJSON(), openTaskCount: 0 }
+/** Anzahl nicht erledigter Aufgaben je Modul-ID. */
+async function openTaskCounts(userId, modules) {
+  const counts = await Task.aggregate([
+    {
+      $match: {
+        userId: new mongoose.Types.ObjectId(String(userId)),
+        moduleId: { $in: modules.map((module) => module._id) },
+        status: { $ne: DONE_TASK_STATUS },
+      },
+    },
+    { $group: { _id: '$moduleId', count: { $sum: 1 } } },
+  ])
+  return new Map(counts.map(({ _id, count }) => [String(_id), count]))
+}
+
+async function toResponses(userId, modules) {
+  const counts = await openTaskCounts(userId, modules)
+  return modules.map((module) => ({ ...module.toJSON(), openTaskCount: counts.get(String(module._id)) ?? 0 }))
+}
+
+async function toResponse(userId, module) {
+  const [response] = await toResponses(userId, [module])
+  return response
 }
 
 /** Teilt die erlaubten Felder in zu setzende und (weil leer) zu entfernende auf. */
@@ -62,20 +83,20 @@ async function addMissingClassifications(modules) {
 export async function listModules(userId) {
   const modules = await Module.find({ userId }).sort({ createdAt: 1, _id: 1 })
   await addMissingClassifications(modules)
-  return modules.map(toResponse)
+  return toResponses(userId, modules)
 }
 
 export async function createModule(userId, body) {
   const { set } = splitChanges(body)
   const classification = await classify(set)
   const module = await Module.create({ ...set, ...classification, userId })
-  return toResponse(module)
+  return toResponse(userId, module)
 }
 
 export async function getModule(userId, moduleId) {
   const module = await Module.findOne(ownModuleFilter(userId, moduleId))
   if (!module) throw notFound()
-  return toResponse(module)
+  return toResponse(userId, module)
 }
 
 /** Neue Kategorie samt Icon, wenn sich Name oder Kürzel ändern; sonst null. */
@@ -100,10 +121,12 @@ export async function updateModule(userId, moduleId, body) {
     { returnDocument: 'after', runValidators: true }
   )
   if (!module) throw notFound()
-  return toResponse(module)
+  return toResponse(userId, module)
 }
 
 export async function deleteModule(userId, moduleId) {
   const { deletedCount } = await Module.deleteOne(ownModuleFilter(userId, moduleId))
   if (deletedCount === 0) throw notFound()
+  // Wie im Löschdialog angekündigt: Aufgaben des Moduls werden mit entfernt.
+  await Task.deleteMany({ userId, moduleId })
 }
