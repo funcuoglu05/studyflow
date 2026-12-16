@@ -13,11 +13,20 @@ export const STATUS_OPTIONS = Object.freeze([
   { value: 'done', label: 'Done', tone: 'teal' },
 ])
 
+// Dringlichkeit berechnet das Backend (urgencyService); erledigte Aufgaben haben keine (null).
+export const URGENCY_OPTIONS = Object.freeze([
+  { value: 'critical', label: 'Kritisch', tone: 'red' },
+  { value: 'elevated', label: 'Erhöht', tone: 'orange' },
+  { value: 'normal', label: 'Normal', tone: 'green' },
+])
+
 export const DONE_STATUS = 'done'
 
 const findOption = (options, value) => options.find((option) => option.value === value) ?? options[0]
 export const getPriorityOption = (priority) => findOption(PRIORITY_OPTIONS, priority)
 export const getStatusOption = (status) => findOption(STATUS_OPTIONS, status)
+/** Stufe zur Dringlichkeit oder null (erledigte Aufgabe). */
+export const getUrgencyOption = (urgency) => URGENCY_OPTIONS.find((option) => option.value === urgency) ?? null
 
 const WEEKDAYS = Object.freeze(['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'])
 
@@ -65,9 +74,18 @@ export const isOverdue = (task) => !isDone(task) && task.daysUntilDeadline < 0
 /** Überfällig, heute oder morgen fällig (und nicht erledigt). */
 export const isDueSoon = (task) => !isDone(task) && task.daysUntilDeadline <= DUE_SOON_DAYS
 
-/** Offene Aufgaben nach Frist, erledigte am Ende (wie im Entwurf). */
+// Ohne Dringlichkeit (erledigt) ans Ende.
+const urgencyRank = ({ urgency }) => {
+  const index = URGENCY_OPTIONS.findIndex((option) => option.value === urgency)
+  return index === -1 ? URGENCY_OPTIONS.length : index
+}
+
+/**
+ * Wie das Backend: kritisch, erhöht, normal, dann erledigte; innerhalb der Stufe nach Frist.
+ * So stimmt die Reihenfolge auch nach Bearbeiten oder Statuswechsel ohne Neuladen.
+ */
 export function sortTasks(tasks) {
   return [...tasks].sort(
-    (first, second) => Number(isDone(first)) - Number(isDone(second)) || first.deadline.localeCompare(second.deadline),
+    (first, second) => urgencyRank(first) - urgencyRank(second) || first.deadline.localeCompare(second.deadline),
   )
 }
