@@ -9,6 +9,6 @@ export const NAV_ITEMS = Object.freeze([
   { label: 'Dashboard', to: PATHS.DASHBOARD, icon: LayoutDashboard, end: true },
   { label: 'Aufgaben', to: PATHS.TASKS, icon: ListChecks },
   { label: 'Module', to: PATHS.MODULES, icon: Library },
-  { label: 'Kanban', to: PATHS.KANBAN, icon: SquareKanban, comingSoon: true },
+  { label: 'Kanban', to: PATHS.KANBAN, icon: SquareKanban },
   { label: 'Kalender', to: PATHS.CALENDAR, icon: CalendarDays, comingSoon: true },
 ])

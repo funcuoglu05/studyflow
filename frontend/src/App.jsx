@@ -4,6 +4,7 @@ import CheckInboxPage from './pages/CheckInboxPage'
 import ComingSoonPage from './pages/ComingSoonPage'
 import DashboardPage from './pages/DashboardPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import KanbanPage from './pages/KanbanPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import ModulesPage from './pages/ModulesPage'
@@ -29,6 +30,7 @@ function App() {
               <Route path={PATHS.DASHBOARD} element={<DashboardPage />} />
               <Route path={PATHS.TASKS} element={<TasksPage />} />
               <Route path={PATHS.MODULES} element={<ModulesPage />} />
+              <Route path={PATHS.KANBAN} element={<KanbanPage />} />
               {/* Ohne Eintrag in der Navigation; erreichbar über "Statistik ansehen" im Dashboard. */}
               <Route path={PATHS.STATISTICS} element={<ComingSoonPage title="Statistik" />} />
               {COMING_SOON_ITEMS.map(({ label, to }) => (

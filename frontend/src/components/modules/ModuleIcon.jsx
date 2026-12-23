@@ -10,6 +10,8 @@ const SIZE_CLASSES = {
   regular: { frame: 'size-10.5 rounded-full md:size-18', icon: 'size-6 md:size-9' },
   // Kleine Variante für Listen (Dashboard "Module auf einen Blick")
   small: { frame: 'size-8 rounded-lg md:size-9 md:rounded-xl lg:size-8 lg:rounded-lg', icon: 'size-4.5 md:size-5' },
+  // Kanban-Karte: Smartphone und Tablet 32 px, ab 1024 px 48 px
+  kanban: { frame: 'size-8 rounded-full lg:size-12', icon: 'size-4.5 lg:size-6' },
 }
 
 /** Zeigt das vom Backend gespeicherte Icon (aus Modulname und Kürzel bestimmt). */
