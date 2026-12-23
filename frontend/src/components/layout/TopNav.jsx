@@ -1,5 +1,4 @@
-import { Bell } from 'lucide-react'
-import IconButton from '../ui/IconButton'
+import NotificationBell from '../notifications/NotificationBell'
 import LogoLink from './LogoLink'
 import MainNav from './MainNav'
 import UserMenu from './UserMenu'
@@ -11,8 +10,7 @@ export default function TopNav() {
         <LogoLink asLink={false} />
         <MainNav />
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          {/* Benachrichtigungen folgen in einem späteren Ticket. */}
-          <IconButton icon={Bell} label="Benachrichtigungen (folgt in Kürze)" disabled />
+          <NotificationBell />
           <UserMenu />
         </div>
       </div>

@@ -1,5 +1,21 @@
 import mongoose from 'mongoose'
-import { DEFAULT_TASK_PRIORITY, INITIAL_TASK_STATUS, TASK_LIMITS, TASK_PRIORITIES, TASK_STATUSES } from '../constants.js'
+import {
+  DEFAULT_TASK_PRIORITY,
+  INITIAL_TASK_STATUS,
+  NOTIFICATION_KINDS,
+  TASK_LIMITS,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+} from '../constants.js'
+
+// Für welche Art und welche Frist der Hinweis zuletzt gelesen wurde (services/notificationService.js).
+const notificationReadSchema = new mongoose.Schema(
+  {
+    kind: { type: String, enum: Object.values(NOTIFICATION_KINDS), required: true },
+    deadline: { type: Date, required: true },
+  },
+  { _id: false }
+)
 
 const taskSchema = new mongoose.Schema(
   {
@@ -13,6 +29,8 @@ const taskSchema = new mongoose.Schema(
     status: { type: String, enum: TASK_STATUSES, default: INITIAL_TASK_STATUS },
     // Zeitpunkt des Wechsels auf "done", sonst null
     completedAt: { type: Date, default: null },
+    // Fehlt bei neuen und älteren Aufgaben: Der Hinweis gilt dann als ungelesen.
+    notificationRead: { type: notificationReadSchema, default: undefined },
   },
   { timestamps: true }
 )
