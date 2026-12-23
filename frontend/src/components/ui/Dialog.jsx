@@ -4,8 +4,17 @@ import { X } from 'lucide-react'
 import { useDialogFocus } from '../../hooks/useDialogFocus'
 import IconButton from './IconButton'
 
-/** Modaler Dialog mit abgedunkeltem Hintergrund; schließt über X oder Esc (außer bei closeDisabled). */
-export default function Dialog({ title, description, onClose, closeDisabled = false, children }) {
+const CLOSE_BUTTON_CLASSES = Object.freeze({
+  form: 'bg-icon-bg/60 hover:bg-icon-bg',
+  // Bestätigungsdialoge (Prototyp): rund, weiß mit Rand und lila X
+  confirm: 'border border-border-soft bg-white hover:bg-icon-bg/40',
+})
+
+/**
+ * Modaler Dialog mit abgedunkeltem Hintergrund; schließt über X oder Esc (außer bei closeDisabled).
+ * `variant`: "form" (Standard) oder "confirm" für Sicherheitsabfragen.
+ */
+export default function Dialog({ title, description, onClose, closeDisabled = false, variant = 'form', children }) {
   const titleId = useId()
   const descriptionId = useId()
   const dialogRef = useRef(null)
@@ -34,7 +43,7 @@ export default function Dialog({ title, description, onClose, closeDisabled = fa
             label="Dialog schließen"
             onClick={requestClose}
             disabled={closeDisabled}
-            className="bg-icon-bg/60 hover:bg-icon-bg"
+            className={CLOSE_BUTTON_CLASSES[variant]}
           />
         </header>
         {description && (

@@ -16,7 +16,7 @@ export default function TaskList({ tasks, onEdit, onDelete, onStatusChange }) {
   const Item = compact ? TaskCard : TaskRow
 
   return (
-    <section aria-label="Aufgaben" className="mt-6 rounded-panel bg-white/85 p-3 shadow-card md:p-4 lg:p-6">
+    <section aria-label="Aufgaben" className="mt-6 rounded-panel bg-white/85 p-2 shadow-card md:p-4 lg:p-6">
       {!compact && (
         <div aria-hidden="true" className={`grid pb-3 font-bold text-ink ${TASK_TABLE_SPACING} ${TASK_GRID_COLUMNS}`}>
           <span className="lg:hidden">Titel / Modul</span>

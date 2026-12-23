@@ -5,6 +5,7 @@ import healthRouter from './routes/health.js'
 import authRouter from './routes/auth.js'
 import modulesRouter from './routes/modules.js'
 import tasksRouter from './routes/tasks.js'
+import dashboardRouter from './routes/dashboard.js'
 import { getClientOrigin } from './utils/clientOrigin.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
 
@@ -23,6 +24,7 @@ app.use('/api/health', healthRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/modules', modulesRouter)
 app.use('/api/tasks', tasksRouter)
+app.use('/api/dashboard', dashboardRouter)
 
 app.use(notFound)
 app.use(errorHandler)

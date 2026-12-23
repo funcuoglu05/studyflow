@@ -15,13 +15,13 @@ const LONG_NAME_LENGTH = 20
  */
 export default function ModuleCard({ module, onEdit, onDelete }) {
   const meta = formatModuleMeta(module)
-  const nameSize = module.name.length > LONG_NAME_LENGTH ? 'text-lg' : 'text-[1.375rem] md:text-[1.625rem]'
+  const nameSize = module.name.length > LONG_NAME_LENGTH ? 'text-sm md:text-lg' : 'text-lg md:text-[1.625rem]'
 
   return (
-    <article className="relative flex flex-col rounded-panel border border-border-soft/80 bg-white/80 p-4 shadow-panel transition hover:border-accent/40 md:p-6">
+    <article className="relative flex flex-col rounded-panel border border-border-soft/80 bg-white/80 p-3 shadow-panel transition hover:bg-[color-mix(in_srgb,var(--color-accent)_8%,white)] md:p-6">
       <div className="flex flex-1 items-start gap-3 md:gap-4">
         <ModuleIcon module={module} />
-        <div className="min-w-0 pt-1">
+        <div className="min-w-0 md:pt-1">
           <h2 className={`font-bold leading-tight text-ink wrap-break-word ${nameSize}`}>
             <Link
               to={moduleTasksPath(module.id)}
@@ -31,15 +31,15 @@ export default function ModuleCard({ module, onEdit, onDelete }) {
               {module.name}
             </Link>
           </h2>
-          {meta && <p className="mt-1 text-base font-bold text-ink-muted md:mt-2 md:text-xl">{meta}</p>}
-          {module.lecturer && <p className="mt-1 text-base text-ink-muted wrap-break-word md:text-xl">{module.lecturer}</p>}
+          {meta && <p className="mt-0.5 text-[13px] font-bold text-ink-muted md:mt-2 md:text-xl">{meta}</p>}
+          {module.lecturer && <p className="mt-0.5 text-[13px] text-ink-muted wrap-break-word md:mt-1 md:text-xl">{module.lecturer}</p>}
         </div>
       </div>
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-border-soft pt-3 md:mt-5 md:pt-4">
+      <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-border-soft pt-1.5 md:mt-5 md:pt-4">
         <OpenTasksBadge count={module.openTaskCount} />
         <div className="relative flex gap-2">
-          <IconButton icon={Pencil} iconClassName="size-7" label={`Modul „${module.name}“ bearbeiten`} onClick={() => onEdit(module)} />
-          <IconButton icon={Trash2} iconClassName="size-7" label={`Modul „${module.name}“ löschen`} onClick={() => onDelete(module)} />
+          <IconButton icon={Pencil} sizeClassName="size-9 md:size-11" iconClassName="size-5 md:size-7" label={`Modul „${module.name}“ bearbeiten`} onClick={() => onEdit(module)} />
+          <IconButton icon={Trash2} sizeClassName="size-9 md:size-11" iconClassName="size-5 md:size-7" label={`Modul „${module.name}“ löschen`} onClick={() => onDelete(module)} />
         </div>
       </div>
     </article>

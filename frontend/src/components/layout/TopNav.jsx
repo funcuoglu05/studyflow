@@ -6,7 +6,7 @@ import UserMenu from './UserMenu'
 
 export default function TopNav() {
   return (
-    <header className="border-b border-border-soft/70 bg-white/30 backdrop-blur-sm">
+    <header className="border-b border-border-soft/70 bg-white/25">
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-6 px-4 sm:px-8">
         <LogoLink asLink={false} />
         <MainNav />

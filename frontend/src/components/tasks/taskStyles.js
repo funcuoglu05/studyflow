@@ -19,6 +19,12 @@ export const TASK_GRID_COLUMNS =
 // Abstände der Tabelle: zwischen 768 und 1023 px etwas enger
 export const TASK_TABLE_SPACING = 'gap-3 px-4 lg:gap-4 lg:px-6'
 
-// Kompakte Pill der Aufgabenkarte (Smartphone) wie im Prototyp: 28 px hoch, 13 px fett, einzeilig, nie abgeschnitten.
+// Kompakte Pill der Aufgabenkarte wie im Prototyp: 28 px hoch, fett (Smartphone 12 px, ab 768 px 13 px), einzeilig, nie abgeschnitten.
 export const CARD_PILL_CLASSES =
-  'inline-flex h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold'
+  'inline-flex h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-bold md:px-2.5 md:text-[13px]'
+
+// Titel als Button, dessen Klickfläche (after) die ganze Zeile bzw. Karte bedeckt und "Aufgabe bearbeiten" öffnet
+// (wie ModuleCard). Sieht aus wie Text, ohne Hover-Effekt; Fokusring um die ganze Zeile nur bei Tastatur.
+// Die <li> braucht `relative`; Status-Auswahl, Stift und Mülleimer liegen als positionierte Elemente darüber.
+export const ROW_TITLE_BUTTON_CLASSES =
+  'block max-w-full cursor-pointer text-left wrap-break-word after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-link/40'

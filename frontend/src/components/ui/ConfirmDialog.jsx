@@ -22,17 +22,17 @@ export default function ConfirmDialog({ title, message, confirmLabel, pendingLab
   }
 
   return (
-    <Dialog title={title} description={message} onClose={onClose} closeDisabled={pending}>
+    <Dialog title={title} description={message} onClose={onClose} closeDisabled={pending} variant="confirm">
       {error && (
         <div className="mt-4">
           <FormAlert message={error} />
         </div>
       )}
-      <DialogActions>
-        <Button variant="outline" size="inline" onClick={onClose} disabled={pending} data-autofocus>
+      <DialogActions divider={false}>
+        <Button variant="outline" size="dialog" className="flex-1 sm:flex-none" onClick={onClose} disabled={pending} data-autofocus>
           Abbrechen
         </Button>
-        <Button variant="danger" size="inline" onClick={handleConfirm} disabled={pending}>
+        <Button variant="dangerSoft" size="dialog" className="flex-1 sm:flex-none" onClick={handleConfirm} disabled={pending}>
           {pending ? pendingLabel : confirmLabel}
         </Button>
       </DialogActions>

@@ -34,6 +34,11 @@ export const INITIAL_TASK_STATUS = 'todo'
 export const DONE_TASK_STATUS = 'done'
 // Fristen sind Kalendertage; "heute" richtet sich nach dieser Zeitzone.
 export const DEADLINE_TIME_ZONE = 'Europe/Berlin'
+export const DASHBOARD_LIMITS = Object.freeze({
+  // "Anstehend": Frist von heute bis einschließlich in so vielen Kalendertagen
+  upcomingMaxDays: 7,
+  nextDeadlines: 5,
+})
 
 export const ERROR_CODES = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',

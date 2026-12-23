@@ -29,6 +29,8 @@ function App() {
               <Route path={PATHS.DASHBOARD} element={<DashboardPage />} />
               <Route path={PATHS.TASKS} element={<TasksPage />} />
               <Route path={PATHS.MODULES} element={<ModulesPage />} />
+              {/* Ohne Eintrag in der Navigation; erreichbar über "Statistik ansehen" im Dashboard. */}
+              <Route path={PATHS.STATISTICS} element={<ComingSoonPage title="Statistik" />} />
               {COMING_SOON_ITEMS.map(({ label, to }) => (
                 <Route key={to} path={to} element={<ComingSoonPage title={label} />} />
               ))}

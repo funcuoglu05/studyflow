@@ -7,9 +7,13 @@ import TaskList from './TaskList'
 import TasksLoading from './TasksLoading'
 
 const DEFAULT_EMPTY_TEXT = 'Lege deine erste Aufgabe an und behalte deine Abgabefristen im Blick.'
+const EMPTY_VIEW_TEXT = 'Mit „Status: alle“ siehst du wieder alle Aufgaben.'
 
-/** Je nach Zustand: Laden, Fehler mit "Erneut versuchen", leerer Zustand oder Liste. */
-export default function TasksContent({ tasks, loading, error, onRetry, onAdd, emptyText = DEFAULT_EMPTY_TEXT, ...listHandlers }) {
+/**
+ * Je nach Zustand: Laden, Fehler mit "Erneut versuchen", leerer Zustand oder Liste.
+ * `emptyView`: Es gibt Aufgaben, aber keine passt zur Ansicht (z. B. "Keine überfälligen Aufgaben").
+ */
+export default function TasksContent({ tasks, loading, error, onRetry, onAdd, emptyText = DEFAULT_EMPTY_TEXT, emptyView, ...listHandlers }) {
   if (loading) return <TasksLoading />
 
   if (error) {
@@ -21,6 +25,10 @@ export default function TasksContent({ tasks, loading, error, onRetry, onAdd, em
         </Button>
       </div>
     )
+  }
+
+  if (tasks.length === 0 && emptyView) {
+    return <EmptyState icon={ListChecks} title={emptyView.emptyTitle} text={EMPTY_VIEW_TEXT} />
   }
 
   if (tasks.length === 0) {

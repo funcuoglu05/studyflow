@@ -7,6 +7,9 @@ import { PATHS } from '../routes/paths'
 import { LANDING_TITLE } from './LandingPage'
 
 vi.mock('../api/authService', () => ({ getMe: vi.fn() }))
+// Das Dashboard lädt nach der Weiterleitung seine Daten; hier nie im Netz.
+vi.mock('../api/dashboardService', () => ({ getDashboard: vi.fn(() => new Promise(() => {})) }))
+vi.mock('../api/modulesService', () => ({ listModules: vi.fn(() => new Promise(() => {})) }))
 
 const NOT_LOGGED_IN = Object.assign(new Error('Nicht angemeldet'), { status: 401 })
 
@@ -54,7 +57,7 @@ describe('Startseite', () => {
     getMe.mockResolvedValue({ name: 'Lea' })
     renderAppAt(PATHS.HOME)
 
-    expect(await screen.findByRole('heading', { name: 'Willkommen, Lea' })).toBeDefined()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hallo Lea! Das steht als Nächstes an:' })).toBeDefined()
     expect(window.location.pathname).toBe(PATHS.DASHBOARD)
     expect(screen.queryByRole('heading', { name: /Dein Studium\./ })).toBeNull()
   })

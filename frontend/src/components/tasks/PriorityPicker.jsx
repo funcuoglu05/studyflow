@@ -7,11 +7,11 @@ export default function PriorityPicker({ value, onChange, error }) {
   return (
     <fieldset>
       <legend className="mb-1.5 font-bold text-ink">Priorität</legend>
-      <div className="flex flex-wrap gap-3">
+      <div className="grid grid-cols-3 gap-1.5 md:flex md:flex-wrap md:gap-3">
         {PRIORITY_OPTIONS.map((option) => (
           <label
             key={option.value}
-            className={`inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border-2 px-6 font-bold transition has-checked:border-current has-focus-visible:ring-4 has-focus-visible:ring-link/30 border-transparent ${TONE_CLASSES[option.tone]}`}
+            className={`inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 px-1 text-sm font-bold md:px-6 md:text-base transition has-checked:border-current has-focus-visible:ring-4 has-focus-visible:ring-link/30 border-transparent ${TONE_CLASSES[option.tone]}`}
           >
             <input
               type="radio"

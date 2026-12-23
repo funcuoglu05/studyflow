@@ -38,6 +38,18 @@ describe('Modulkarte', () => {
 
   afterEach(cleanup)
 
+  it('fragt vor dem Löschen im gleichen Dialog wie bei Aufgaben nach ("Endgültig löschen")', async () => {
+    const card = await renderModulesPage()
+
+    fireEvent.click(card.getByRole('button', { name: 'Modul „Analysis“ löschen' }))
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Modul löschen?' }))
+    expect(dialog.getByText('„Analysis“ wird dauerhaft gelöscht. Zugehörige Aufgaben werden ebenfalls entfernt.')).toBeDefined()
+    expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Abbrechen' }))
+    expect(dialog.getByRole('button', { name: 'Endgültig löschen' }).className).toContain('bg-tone-red-bg')
+    expect(dialog.queryByRole('button', { name: 'Löschen' })).toBeNull()
+  })
+
   it('zeigt Name, "Kürzel • LP", Lehrperson und "x offen"', async () => {
     const card = await renderModulesPage()
 
