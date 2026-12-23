@@ -2,6 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { moduleTasksPath } from '../../routes/paths'
 import { formatModuleMeta } from '../../utils/moduleDisplay'
+import { SOLID_CARD_HOVER } from '../ui/cardStyles'
 import IconButton from '../ui/IconButton'
 import ModuleIcon from './ModuleIcon'
 import OpenTasksBadge from './OpenTasksBadge'
@@ -18,7 +19,7 @@ export default function ModuleCard({ module, onEdit, onDelete }) {
   const nameSize = module.name.length > LONG_NAME_LENGTH ? 'text-sm md:text-lg' : 'text-lg md:text-[1.625rem]'
 
   return (
-    <article className="relative flex flex-col rounded-panel border border-border-soft/80 bg-white/80 p-3 shadow-panel transition hover:bg-[color-mix(in_srgb,var(--color-accent)_8%,white)] md:p-6">
+    <article className={`relative flex flex-col rounded-panel border border-border-soft/80 bg-white/80 p-3 shadow-panel transition md:p-6 ${SOLID_CARD_HOVER}`}>
       <div className="flex flex-1 items-start gap-3 md:gap-4">
         <ModuleIcon module={module} />
         <div className="min-w-0 md:pt-1">

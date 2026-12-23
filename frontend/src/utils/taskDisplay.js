@@ -56,10 +56,15 @@ export function formatDaysUntilShort(days) {
   return days > 1 ? `in ${days} T.` : formatDaysUntil(days)
 }
 
+/** Kurzes Datum: "17.12.", in einem anderen Jahr "10.01.27". */
+export function formatShortDate(deadline, today = todayAsCalendarDate()) {
+  const [year, month, day] = deadline.split('-')
+  return isCurrentYear(deadline, today) ? `${day}.${month}.` : `${day}.${month}.${year.slice(-2)}`
+}
+
 /** Frist-Pill der Karte: "17.12. · morgen", in einem anderen Jahr "10.01.27 · in 25 T."; erledigte nur mit Datum. */
 export function formatShortDeadline(task, today = todayAsCalendarDate()) {
-  const [year, month, day] = task.deadline.split('-')
-  const date = isCurrentYear(task.deadline, today) ? `${day}.${month}.` : `${day}.${month}.${year.slice(-2)}`
+  const date = formatShortDate(task.deadline, today)
   return isDone(task) ? date : `${date}${SHORT_SEPARATOR}${formatDaysUntilShort(task.daysUntilDeadline)}`
 }
 

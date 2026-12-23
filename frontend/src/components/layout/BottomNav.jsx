@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { NAV_ITEMS } from '../../routes/navigation'
+import { BOTTOM_BAR_ATTRIBUTE } from '../../utils/viewport'
 
 const linkClasses = ({ isActive }) =>
   `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10.5px] font-medium md:text-xs transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-link/30 ${
@@ -10,6 +11,7 @@ const linkClasses = ({ isActive }) =>
 export default function BottomNav() {
   return (
     <nav
+      {...{ [BOTTOM_BAR_ATTRIBUTE]: true }}
       aria-label="Hauptnavigation"
       className="fixed inset-x-0 bottom-0 z-30 rounded-t-3xl border-t border-border-soft bg-white/85 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-12px_rgb(91_43_181/0.3)] backdrop-blur-md lg:hidden"
     >
