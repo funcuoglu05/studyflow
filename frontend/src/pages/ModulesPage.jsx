@@ -52,7 +52,7 @@ export default function ModulesPage() {
         <ConfirmDialog
           title="Modul löschen?"
           message={`„${dialog.module.name}“ wird dauerhaft gelöscht. Zugehörige Aufgaben werden ebenfalls entfernt.`}
-          confirmLabel="Löschen"
+          confirmLabel="Endgültig löschen"
           pendingLabel="Wird gelöscht…"
           onConfirm={() => deleteModule(dialog.module.id)}
           onClose={closeDialog}

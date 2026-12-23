@@ -9,6 +9,8 @@ const VARIANT_CLASSES = {
   secondary: 'border border-border-soft bg-white text-ink hover:bg-icon-bg/40 disabled:hover:bg-white',
   outline: 'border border-accent/40 bg-white text-accent hover:bg-icon-bg/40 disabled:hover:bg-white',
   danger: 'bg-error text-white shadow-md hover:brightness-110 disabled:hover:brightness-100',
+  // Zurückhaltender Lösch-Button der Bestätigungsdialoge (Prototyp): hellrosa, zarter Rand, dunkelrote Schrift
+  dangerSoft: 'border border-tone-red/25 bg-tone-red-bg text-tone-red hover:border-tone-red/45 disabled:hover:border-tone-red/25',
 }
 
 const SIZE_CLASSES = {
@@ -16,6 +18,8 @@ const SIZE_CLASSES = {
   md: 'h-12 w-full',
   inline: 'h-12 px-7 text-lg',
   inlineWide: 'h-12 px-12 text-xl',
+  // Bestätigungsdialoge: auf dem Smartphone schmaler, damit beide Buttons nebeneinander passen
+  dialog: 'h-12 px-4 text-base whitespace-nowrap sm:px-7 sm:text-lg',
   // Startseite: auf dem Smartphone kleiner, damit zwei Buttons nebeneinander passen
   compact: 'h-9 px-2.5 text-xs min-[400px]:px-3 min-[400px]:text-[0.8125rem] sm:h-12 sm:px-7 sm:text-lg',
   hero: 'h-12 px-4 text-sm whitespace-nowrap min-[400px]:px-5 min-[400px]:text-base sm:h-14 sm:px-9 sm:text-lg',

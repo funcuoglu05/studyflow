@@ -6,14 +6,21 @@ const TONE_CLASSES = {
   teal: 'bg-tone-teal-bg text-tone-teal',
 }
 
+const SIZE_CLASSES = {
+  regular: { frame: 'size-10.5 rounded-full md:size-18', icon: 'size-6 md:size-9' },
+  // Kleine Variante für Listen (Dashboard "Module auf einen Blick")
+  small: { frame: 'size-8 rounded-lg md:size-9 md:rounded-xl lg:size-8 lg:rounded-lg', icon: 'size-4.5 md:size-5' },
+}
+
 /** Zeigt das vom Backend gespeicherte Icon (aus Modulname und Kürzel bestimmt). */
-export default function ModuleIcon({ module }) {
+export default function ModuleIcon({ module, size = 'regular' }) {
   const Icon = MODULE_ICONS[module.icon] ?? MODULE_ICONS[NEUTRAL_ICON]
   const toneClasses = TONE_CLASSES[getModuleTone(module.id)]
+  const sizes = SIZE_CLASSES[size]
 
   return (
-    <span className={`flex size-13 shrink-0 items-center justify-center rounded-full md:size-18 ${toneClasses}`}>
-      <Icon aria-hidden="true" className="size-7 md:size-9" strokeWidth={1.75} />
+    <span className={`flex shrink-0 items-center justify-center ${sizes.frame} ${toneClasses}`}>
+      <Icon aria-hidden="true" className={sizes.icon} strokeWidth={1.75} />
     </span>
   )
 }

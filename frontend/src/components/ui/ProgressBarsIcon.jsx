@@ -1,10 +1,10 @@
 const BARS = [
-  { x: 4, height: 6 },
-  { x: 10, height: 11 },
-  { x: 16, height: 17 },
+  { x: 2.2, height: 7.5 },
+  { x: 9.8, height: 13 },
+  { x: 17.4, height: 18.4 },
 ]
-const BAR_WIDTH = 4
-const BASELINE_Y = 21
+const BAR_WIDTH = 4.4
+const BASELINE_Y = 21.2
 // Füllung über CSS-Variable steuerbar (z. B. aus der Kachel-Variante); ohne Variable nur Umriss.
 const BAR_FILL_STYLE = { fill: 'var(--bar-fill, none)' }
 
@@ -19,7 +19,7 @@ export default function ProgressBarsIcon({ strokeWidth = 2, ...props }) {
       {...props}
     >
       {BARS.map(({ x, height }) => (
-        <rect key={x} x={x} y={BASELINE_Y - height} width={BAR_WIDTH} height={height} rx={1} />
+        <rect key={x} x={x} y={BASELINE_Y - height} width={BAR_WIDTH} height={height} rx={0.25} />
       ))}
     </svg>
   )

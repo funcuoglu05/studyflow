@@ -5,7 +5,7 @@ import App from '../App'
 import { getMe } from '../api/authService'
 import { listModules } from '../api/modulesService'
 import * as tasksService from '../api/tasksService'
-import { moduleTasksPath, PATHS } from '../routes/paths'
+import { moduleTasksPath, PATHS, TASK_VIEWS, taskViewPath } from '../routes/paths'
 import { TASKS_TITLE } from './TasksPage'
 
 vi.mock('../api/authService', () => ({ getMe: vi.fn() }))
@@ -237,6 +237,41 @@ describe('Aufgabenübersicht', () => {
     })
   })
 
+  it('öffnet per Klick auf den Titel in der Tabelle "Aufgabe bearbeiten"; die Klickfläche bedeckt die ganze Zeile', async () => {
+    renderTasksPage({ tasks: [SHEET, OVERDUE] })
+    const [, sheet] = await rows()
+
+    const title = within(sheet).getByRole('button', { name: '„Übungsblatt 2“ bearbeiten' })
+    expect(title.getAttribute('type')).toBe('button')
+    expect(title.textContent).toBe('Übungsblatt 2')
+    expect(title.className).toContain('after:absolute after:inset-0')
+    expect(title.className).not.toMatch(/hover:/) // beim Überfahren ändert sich nichts
+    expect(sheet.className).toContain('relative')
+    fireEvent.click(title)
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Aufgabe bearbeiten' }))
+    expect(dialog.getByLabelText(/Titel/).value).toBe('Übungsblatt 2')
+    expect(tasksService.deleteTask).not.toHaveBeenCalled()
+  })
+
+  it('öffnet per Klick auf den Titel der Karte (Smartphone) "Aufgabe bearbeiten"; die Klickfläche bedeckt die ganze Karte', async () => {
+    vi.stubGlobal('matchMedia', (query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
+    try {
+      renderTasksPage({ tasks: [SHEET, OVERDUE] })
+      const [, sheet] = await rows()
+      expect(screen.queryByText('Titel')).toBeNull() // Karten statt Tabelle (keine Spaltenköpfe)
+
+      const title = within(sheet).getByRole('button', { name: '„Übungsblatt 2“ bearbeiten' })
+      expect(title.className).toContain('after:absolute after:inset-0')
+      expect(sheet.className).toContain('relative')
+      fireEvent.click(title)
+      const dialog = within(await screen.findByRole('dialog', { name: 'Aufgabe bearbeiten' }))
+      expect(dialog.getByLabelText(/Titel/).value).toBe('Übungsblatt 2')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('bearbeitet eine Aufgabe und zeigt neue Frist und Dringlichkeit ohne Neuladen', async () => {
     renderTasksPage({ tasks: [SHEET, OVERDUE] })
     tasksService.updateTask.mockImplementation(async (id, payload) =>
@@ -316,14 +351,14 @@ describe('Aufgabenübersicht', () => {
 
     fireEvent.click(await deleteButton())
     let dialog = within(await screen.findByRole('dialog', { name: 'Aufgabe löschen?' }))
-    expect(dialog.getByText('„Übungsblatt 2“ wird dauerhaft gelöscht.')).toBeDefined()
+    expect(dialog.getByText('„Übungsblatt 2“ wird aus allen Aufgabenansichten gelöscht.')).toBeDefined()
     fireEvent.click(dialog.getByRole('button', { name: 'Abbrechen' }))
     expect(tasksService.deleteTask).not.toHaveBeenCalled()
     expect(await rows()).toHaveLength(2)
 
     fireEvent.click(await deleteButton())
     dialog = within(await screen.findByRole('dialog', { name: 'Aufgabe löschen?' }))
-    fireEvent.click(dialog.getByRole('button', { name: 'Löschen' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Endgültig löschen' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(tasksService.deleteTask).toHaveBeenCalledWith(SHEET.id)
@@ -429,5 +464,153 @@ describe('Aufgabenübersicht', () => {
       expect(screen.queryByText('Erneut versuchen')).toBeNull()
       expect(tasksService.listModuleTasks).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('Ansichten (/tasks?ansicht=…)', () => {
+  // Gleiche Grenzen wie GET /api/dashboard: überfällig < 0, anstehend 0 bis 7 Tage, offen = nicht erledigt.
+  const YESTERDAY = makeTask({ id: 'v1', title: 'Gestern fällig', deadline: '2026-12-14', daysUntilDeadline: -1, urgency: 'critical' })
+  const TODAY = makeTask({ id: 'v2', title: 'Heute fällig', deadline: '2026-12-15', daysUntilDeadline: 0, urgency: 'critical' })
+  const IN_7 = makeTask({ id: 'v3', title: 'In 7 Tagen', deadline: '2026-12-22', daysUntilDeadline: 7, urgency: 'elevated' })
+  const IN_8 = makeTask({ id: 'v4', title: 'In 8 Tagen', deadline: '2026-12-23', daysUntilDeadline: 8, urgency: 'normal' })
+  const STATS_TODAY = makeTask({ id: 'v5', title: 'Statistik heute', deadline: '2026-12-15', daysUntilDeadline: 0, urgency: 'critical', moduleId: STATISTICS.id, module: STATISTICS })
+  const DONE_OVERDUE = makeTask({ id: 'v6', title: 'Erledigt', deadline: '2026-12-01', daysUntilDeadline: -14, urgency: null, status: 'done' })
+  const ALL = [YESTERDAY, TODAY, IN_7, IN_8, STATS_TODAY, DONE_OVERDUE]
+
+  // Titel ist der Button „<Titel>“ bearbeiten (der Stift heißt Aufgabe „<Titel>“ bearbeiten)
+  const titles = async () =>
+    (await rows()).map((row) => within(row).getByRole('button', { name: /^„.*“ bearbeiten$/ }).textContent)
+  const viewFilter = () => screen.findByRole('combobox', { name: 'Nach Status filtern' })
+  const moduleFilter = () => screen.findByRole('combobox', { name: 'Nach Modul filtern' })
+  const selectedText = async (findFilter) => {
+    const filter = await findFilter()
+    return filter.options[filter.selectedIndex].textContent
+  }
+  const viewParam = () => new URLSearchParams(window.location.search).get('ansicht')
+
+  function renderView(view, { tasks = ALL, moduleId, modules } = {}) {
+    mockApi({ tasks, modules })
+    tasksService.listModuleTasks.mockImplementation(async (id) => tasks.filter((task) => task.moduleId === id))
+    const path = moduleId ? `${PATHS.TASKS}?ansicht=${view}&modul=${moduleId}` : taskViewPath(view)
+    return renderApp(path)
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getMe.mockResolvedValue({ name: 'Lea' })
+  })
+
+  afterEach(cleanup)
+
+  it('bietet "Status: alle" und die drei Ansichten neben dem Modulfilter an', async () => {
+    renderTasksPage()
+
+    const options = [...(await viewFilter()).options].map((option) => option.textContent)
+    expect(options).toEqual(['Status: alle', 'Überfällig', 'Anstehend (7 Tage)', 'Offen gesamt'])
+    expect(await selectedText(viewFilter)).toBe('Status: alle')
+    expect((await viewFilter()).closest('div').parentElement).toBe((await moduleFilter()).closest('div').parentElement)
+  })
+
+  it('überfällig: nur nicht erledigte mit Frist vor heute', async () => {
+    renderView(TASK_VIEWS.OVERDUE)
+
+    expect(await selectedText(viewFilter)).toBe('Überfällig')
+    expect(await titles()).toEqual(['Gestern fällig'])
+  })
+
+  it('anstehend: heute und in 7 Tagen, nicht in 8 Tagen', async () => {
+    renderView(TASK_VIEWS.UPCOMING)
+
+    expect(await selectedText(viewFilter)).toBe('Anstehend (7 Tage)')
+    expect(await titles()).toEqual(['Heute fällig', 'Statistik heute', 'In 7 Tagen'])
+  })
+
+  it('offen: alle nicht erledigten', async () => {
+    renderView(TASK_VIEWS.OPEN)
+
+    expect(await selectedText(viewFilter)).toBe('Offen gesamt')
+    expect(await titles()).not.toContain('Erledigt')
+    expect(await rows()).toHaveLength(5)
+  })
+
+  it('zeigt bei unbekanntem Wert alle Aufgaben mit "Status: alle"', async () => {
+    renderView('irgendwas')
+
+    expect(await rows()).toHaveLength(ALL.length)
+    expect(await selectedText(viewFilter)).toBe('Status: alle')
+  })
+
+  it('wechselt die Ansicht per Auswahl; "Status: alle" zeigt alle, die Zurück-Taste stellt sie wieder her', async () => {
+    renderView(TASK_VIEWS.OVERDUE, { moduleId: ANALYSIS.id })
+    await waitFor(async () => expect(await rows()).toHaveLength(1))
+
+    fireEvent.change(await viewFilter(), { target: { value: TASK_VIEWS.OPEN } })
+    await waitFor(() => expect(viewParam()).toBe(TASK_VIEWS.OPEN))
+    await waitFor(async () => expect(await rows()).toHaveLength(4))
+
+    fireEvent.change(await viewFilter(), { target: { value: '' } })
+    await waitFor(() => expect(window.location.search).toBe(`?modul=${ANALYSIS.id}`))
+    await waitFor(async () => expect(await rows()).toHaveLength(5))
+    expect(await selectedText(moduleFilter)).toBe('Analysis')
+
+    window.history.back()
+    await waitFor(() => expect(viewParam()).toBe(TASK_VIEWS.OPEN))
+    expect(await selectedText(viewFilter)).toBe('Offen gesamt')
+  })
+
+  it('kombiniert Ansicht und Modul: Modulwechsel behält die Ansicht', async () => {
+    renderView(TASK_VIEWS.UPCOMING, { moduleId: ANALYSIS.id })
+    await waitFor(async () => expect(await rows()).toHaveLength(2))
+
+    fireEvent.change(await moduleFilter(), { target: { value: STATISTICS.id } })
+
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get('modul')).toBe(STATISTICS.id))
+    expect(viewParam()).toBe(TASK_VIEWS.UPCOMING)
+    await waitFor(async () => expect(await titles()).toEqual(['Statistik heute']))
+    expect(await selectedText(viewFilter)).toBe('Anstehend (7 Tage)')
+
+    fireEvent.change(await moduleFilter(), { target: { value: '' } })
+    await waitFor(async () => expect(await rows()).toHaveLength(3))
+    expect(window.location.search).toBe(`?ansicht=${TASK_VIEWS.UPCOMING}`)
+  })
+
+  it('zeigt das Statusfeld ohne Module nur, solange eine Ansicht aktiv ist', async () => {
+    renderView(TASK_VIEWS.OPEN, { modules: [] })
+
+    expect(await selectedText(viewFilter)).toBe('Offen gesamt')
+    expect(screen.queryByRole('combobox', { name: 'Nach Modul filtern' })).toBeNull()
+
+    fireEvent.change(await viewFilter(), { target: { value: '' } })
+    await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Nach Status filtern' })).toBeNull())
+  })
+
+  it('blendet eine erledigte Aufgabe aus und zeigt dann "Keine überfälligen Aufgaben"', async () => {
+    renderView(TASK_VIEWS.OVERDUE)
+    tasksService.changeTaskStatus.mockResolvedValue({ ...YESTERDAY, status: 'done', urgency: null })
+    const [row] = await rows()
+
+    fireEvent.click(within(row).getByRole('button', { name: /Status von „Gestern fällig“/ }))
+    fireEvent.click(within(row).getByRole('menuitemradio', { name: 'Done' }))
+
+    expect(await screen.findByRole('heading', { name: 'Keine überfälligen Aufgaben' })).toBeDefined()
+    expect(screen.getByText('Mit „Status: alle“ siehst du wieder alle Aufgaben.')).toBeDefined()
+  })
+
+  it('blendet eine Aufgabe aus, deren neue Frist nicht mehr zur Ansicht passt', async () => {
+    renderView(TASK_VIEWS.UPCOMING)
+    tasksService.updateTask.mockResolvedValue({ ...TODAY, deadline: '2026-12-30', daysUntilDeadline: 15, urgency: 'normal' })
+    const [today] = await rows()
+
+    fireEvent.click(within(today).getByRole('button', { name: 'Aufgabe „Heute fällig“ bearbeiten' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Aufgabe bearbeiten' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Speichern' }))
+
+    await waitFor(async () => expect(await titles()).toEqual(['Statistik heute', 'In 7 Tagen']))
+  })
+
+  it('zeigt eine passende Meldung, wenn keine Aufgabe zur Ansicht passt', async () => {
+    renderView(TASK_VIEWS.OVERDUE, { tasks: [TODAY, DONE_OVERDUE] })
+
+    expect(await screen.findByRole('heading', { name: 'Keine überfälligen Aufgaben' })).toBeDefined()
   })
 })

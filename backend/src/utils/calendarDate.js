@@ -19,3 +19,19 @@ export const todayIn = (timeZone, now = new Date()) =>
 export function daysUntil(date, timeZone, now = new Date()) {
   return Math.round((date.getTime() - parseCalendarDate(todayIn(timeZone, now)).getTime()) / MS_PER_DAY)
 }
+
+const DAYS_PER_WEEK = 7
+
+/** "2026-12-31" + 1 -> "2027-01-01"; negative Werte zählen zurück. */
+export const addCalendarDays = (value, days) =>
+  formatCalendarDate(new Date(parseCalendarDate(value).getTime() + days * MS_PER_DAY))
+
+/** Montag der Woche, in der der Kalendertag liegt (Woche von Montag bis Sonntag). */
+export function startOfWeek(value) {
+  const daysSinceMonday = (parseCalendarDate(value).getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK
+  return addCalendarDays(value, -daysSinceMonday)
+}
+
+/** Die sieben Kalendertage (Montag bis Sonntag) der Woche des Tages. */
+export const weekDays = (value) =>
+  Array.from({ length: DAYS_PER_WEEK }, (_, index) => addCalendarDays(startOfWeek(value), index))

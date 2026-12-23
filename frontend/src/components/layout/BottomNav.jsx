@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { NAV_ITEMS } from '../../routes/navigation'
 
 const linkClasses = ({ isActive }) =>
-  `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-link/30 ${
+  `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10.5px] font-medium md:text-xs transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-link/30 ${
     isActive ? 'font-bold text-feature-icon' : 'text-ink-muted hover:text-feature-icon'
   }`
 

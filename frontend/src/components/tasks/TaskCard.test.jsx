@@ -57,6 +57,19 @@ describe('TaskCard (Smartphone)', () => {
     expect(within(later).getByText('31.12. · in 15 T.').parentElement.className).toContain('bg-badge-idle-bg')
   })
 
+  it('öffnet über den Titel-Button "bearbeiten"; Stift und Mülleimer behalten ihre Funktion', () => {
+    const onEdit = vi.fn()
+    const onDelete = vi.fn()
+    const [card] = renderCards([task()], { onEdit, onDelete })
+
+    fireEvent.click(within(card).getByRole('button', { name: '„Übungsblatt 2“ bearbeiten' }))
+    expect(onEdit).toHaveBeenCalledTimes(1)
+    fireEvent.click(within(card).getByRole('button', { name: 'Aufgabe „Übungsblatt 2“ bearbeiten' }))
+    expect(onEdit).toHaveBeenCalledTimes(2)
+    fireEvent.click(within(card).getByRole('button', { name: 'Aufgabe „Übungsblatt 2“ löschen' }))
+    expect(onDelete).toHaveBeenCalledTimes(1)
+  })
+
   it('öffnet beim Antippen des Status weiterhin das Status-Menü', () => {
     const onStatusChange = vi.fn()
     const [card] = renderCards([task()], { onStatusChange })
