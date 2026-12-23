@@ -8,6 +8,7 @@ import KanbanPage from './pages/KanbanPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import ModulesPage from './pages/ModulesPage'
+import NotificationsPage from './pages/NotificationsPage'
 import RegisterPage from './pages/RegisterPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ResetSuccessPage from './pages/ResetSuccessPage'
@@ -33,6 +34,8 @@ function App() {
               <Route path={PATHS.KANBAN} element={<KanbanPage />} />
               {/* Ohne Eintrag in der Navigation; erreichbar über "Statistik ansehen" im Dashboard. */}
               <Route path={PATHS.STATISTICS} element={<ComingSoonPage title="Statistik" />} />
+              {/* Über die Glocke in der Kopfleiste */}
+              <Route path={PATHS.NOTIFICATIONS} element={<NotificationsPage />} />
               {COMING_SOON_ITEMS.map(({ label, to }) => (
                 <Route key={to} path={to} element={<ComingSoonPage title={label} />} />
               ))}

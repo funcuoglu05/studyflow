@@ -39,6 +39,12 @@ export const DASHBOARD_LIMITS = Object.freeze({
   upcomingMaxDays: 7,
   nextDeadlines: 5,
 })
+// Arten der Benachrichtigungen; wechselt eine Aufgabe die Art, ist ihr Hinweis wieder ungelesen.
+export const NOTIFICATION_KINDS = Object.freeze({ OVERDUE: 'overdue', TODAY: 'today', UPCOMING: 'upcoming' })
+export const NOTIFICATION_LIMITS = Object.freeze({
+  // Höchstzahl an Aufgaben-IDs je PATCH /api/notifications/read
+  maxReadTaskIds: 500,
+})
 
 export const ERROR_CODES = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',

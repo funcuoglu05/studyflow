@@ -1,4 +1,5 @@
 import { request } from './client'
+import { withTasksChanged } from './taskChanges'
 
 const MODULES_PATH = '/modules'
 const modulePath = (id) => `${MODULES_PATH}/${encodeURIComponent(id)}`
@@ -18,6 +19,7 @@ export async function updateModule(id, payload) {
   return data.module
 }
 
+// Löscht auch die Aufgaben des Moduls.
 export function deleteModule(id) {
-  return request(modulePath(id), { method: 'DELETE' })
+  return withTasksChanged(() => request(modulePath(id), { method: 'DELETE' }))
 }

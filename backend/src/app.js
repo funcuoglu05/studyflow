@@ -6,6 +6,7 @@ import authRouter from './routes/auth.js'
 import modulesRouter from './routes/modules.js'
 import tasksRouter from './routes/tasks.js'
 import dashboardRouter from './routes/dashboard.js'
+import notificationsRouter from './routes/notifications.js'
 import { getClientOrigin } from './utils/clientOrigin.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
 
@@ -25,6 +26,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/modules', modulesRouter)
 app.use('/api/tasks', tasksRouter)
 app.use('/api/dashboard', dashboardRouter)
+app.use('/api/notifications', notificationsRouter)
 
 app.use(notFound)
 app.use(errorHandler)

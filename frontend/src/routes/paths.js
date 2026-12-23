@@ -6,6 +6,7 @@ export const PATHS = Object.freeze({
   KANBAN: '/kanban',
   CALENDAR: '/calendar',
   STATISTICS: '/statistics',
+  NOTIFICATIONS: '/notifications',
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',

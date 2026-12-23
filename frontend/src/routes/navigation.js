@@ -1,4 +1,4 @@
-import { CalendarDays, LayoutDashboard, Library, ListChecks, SquareKanban } from 'lucide-react'
+import { CalendarDays, Columns3, House, Layers, SquareCheck } from 'lucide-react'
 import { PATHS } from './paths'
 
 /**
@@ -6,9 +6,9 @@ import { PATHS } from './paths'
  * Einträge mit comingSoon zeigen vorerst die Seite "Folgt in Kürze".
  */
 export const NAV_ITEMS = Object.freeze([
-  { label: 'Dashboard', to: PATHS.DASHBOARD, icon: LayoutDashboard, end: true },
-  { label: 'Aufgaben', to: PATHS.TASKS, icon: ListChecks },
-  { label: 'Module', to: PATHS.MODULES, icon: Library },
-  { label: 'Kanban', to: PATHS.KANBAN, icon: SquareKanban },
+  { label: 'Dashboard', to: PATHS.DASHBOARD, icon: House, end: true },
+  { label: 'Aufgaben', to: PATHS.TASKS, icon: SquareCheck },
+  { label: 'Module', to: PATHS.MODULES, icon: Layers },
+  { label: 'Kanban', to: PATHS.KANBAN, icon: Columns3 },
   { label: 'Kalender', to: PATHS.CALENDAR, icon: CalendarDays, comingSoon: true },
 ])
